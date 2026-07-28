@@ -7,16 +7,19 @@ export function Breadcrumbs({
 }) {
   return (
     <nav aria-label="Breadcrumb" className="mb-1">
-      <ol className="flex flex-wrap items-center gap-1.5 text-base text-gray-500">
+      <ol className="flex flex-wrap items-center gap-1.5 text-base text-[var(--text-muted)]">
         {items.map((item, i) => (
           <li key={i} className="flex items-center gap-1.5">
-            {i > 0 && <span className="text-gray-300">/</span>}
+            {i > 0 && <span className="text-[var(--border)]">/</span>}
             {item.href ? (
-              <Link href={item.href} className="hover:text-gray-900 transition-colors">
+              <Link
+                href={item.href}
+                className="transition-colors hover:text-[var(--text)]"
+              >
                 {item.label}
               </Link>
             ) : (
-              <span className="font-medium text-gray-900">{item.label}</span>
+              <span className="font-medium text-[var(--text)]">{item.label}</span>
             )}
           </li>
         ))}
@@ -41,11 +44,13 @@ export function PageHeader({
       <div className="min-w-0">
         {breadcrumbs && <Breadcrumbs items={breadcrumbs} />}
         {title && (
-          <h1 className="text-2xl font-semibold tracking-tight text-gray-900 sm:text-3xl">
+          <h1 className="text-2xl font-semibold tracking-tight text-[var(--text)] sm:text-3xl">
             {title}
           </h1>
         )}
-        {description && <p className="mt-1.5 text-base text-gray-600">{description}</p>}
+        {description && (
+          <p className="mt-1.5 text-base text-[var(--text-secondary)]">{description}</p>
+        )}
       </div>
       {actions && (
         <div className="flex w-full shrink-0 flex-wrap items-center gap-2 md:w-auto md:justify-end">

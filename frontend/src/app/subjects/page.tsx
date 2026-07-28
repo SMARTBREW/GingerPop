@@ -6,6 +6,7 @@ import { SUBJECT_CATALOG } from "@/data/subject-catalog";
 import { KidZone } from "@/components/layout/KidZone";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { SiteHeader, SiteHeaderLink } from "@/components/layout/SiteHeader";
+import { Button } from "@/components/ui/Button";
 
 interface CatalogSubtopic {
   id: string;
@@ -144,17 +145,20 @@ export default function SubjectsPage() {
                 key={s.id}
                 type="button"
                 onClick={() => openSubject(s)}
-                className="kid-card group p-6 text-left transition-transform hover:-translate-y-1"
-                style={{ background: s.color }}
+                className="subject-color-card kid-card group p-6 text-left transition-transform hover:-translate-y-1"
+                style={{
+                  ["--subject-card-bg" as string]: s.color,
+                  ["--subject-accent" as string]: s.accent,
+                }}
               >
                 <span className="text-4xl" aria-hidden>
                   {s.emoji}
                 </span>
-                <h2 className="game-font mt-3 text-2xl font-bold" style={{ color: s.accent }}>
+                <h2 className="subject-color-card__title game-font mt-3 text-2xl font-bold">
                   {s.title}
                 </h2>
                 <p className="mt-1 text-sm font-semibold text-[var(--kid-muted)]">{s.description}</p>
-                <p className="mt-4 text-sm font-extrabold" style={{ color: s.accent }}>
+                <p className="subject-color-card__link mt-4 text-sm font-extrabold">
                   {s.topics.length} chapter{s.topics.length === 1 ? "" : "s"} →
                 </p>
               </button>
@@ -247,7 +251,7 @@ export default function SubjectsPage() {
         )}
 
         {level !== "subjects" && (
-          <button
+          <Button
             type="button"
             onClick={() => {
               if (level === "subtopics") {
@@ -259,10 +263,12 @@ export default function SubjectsPage() {
                 setLevel("subjects");
               }
             }}
-            className="kid-btn-secondary mt-8 !px-5 !py-2.5 !text-sm"
+            variant="secondary"
+            size="sm"
+            className="mt-8"
           >
             ← Back
-          </button>
+          </Button>
         )}
       </main>
 

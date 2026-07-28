@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Button } from "@/components/ui/Button";
 
 interface PasswordSetupModalProps {
   studentName?: string;
@@ -103,9 +104,9 @@ export function PasswordSetupModal({ studentName, onComplete }: PasswordSetupMod
             </div>
           )}
 
-          <button type="submit" disabled={loading} className="kid-btn-primary w-full">
+          <Button type="submit" disabled={loading} variant="primary" fullWidth>
             {loading ? "Saving…" : "Update password"}
-          </button>
+          </Button>
         </form>
 
         <button

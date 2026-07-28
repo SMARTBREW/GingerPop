@@ -11,7 +11,7 @@ interface LessonViewerProps {
 export function LessonViewer({ lesson }: LessonViewerProps) {
   return (
     <div className="animate-fade-in w-full">
-      <h2 className="mb-6 text-2xl font-bold text-slate-900 md:text-3xl">{lesson.title}</h2>
+      <h2 className="mb-6 text-2xl font-bold text-[var(--kid-text)] md:text-3xl">{lesson.title}</h2>
 
       {lesson.type === "video" && lesson.mediaUrl && (
         <div className="media-frame mb-6 bg-black">
@@ -36,7 +36,7 @@ export function LessonViewer({ lesson }: LessonViewerProps) {
             unoptimized
           />
           {lesson.mediaCaption && (
-            <p className="mt-2 text-center text-sm text-slate-500">{lesson.mediaCaption}</p>
+            <p className="mt-2 text-center text-sm text-[var(--kid-muted)]">{lesson.mediaCaption}</p>
           )}
         </div>
       )}
@@ -44,7 +44,7 @@ export function LessonViewer({ lesson }: LessonViewerProps) {
       {lesson.content && (
         <RichTextContent
           html={lesson.content}
-          className="rounded-xl border border-slate-200 bg-white p-6 text-slate-700 leading-relaxed"
+          className="theme-panel rounded-xl p-6 text-[var(--text-secondary)] leading-relaxed"
         />
       )}
     </div>

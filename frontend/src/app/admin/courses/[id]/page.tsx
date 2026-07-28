@@ -405,7 +405,7 @@ export default function CourseEditorPage() {
 
   return (
     <AdminShell flush>
-      <div className="sticky top-14 z-20 border-b border-gray-200 bg-white/95 px-4 py-3 backdrop-blur-sm sm:px-6 lg:top-0 lg:px-8">
+      <div className="sticky top-14 z-20 app-toolbar px-4 py-3 sm:px-6 lg:top-0 lg:px-8">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <PageHeader
             breadcrumbs={[
@@ -416,24 +416,19 @@ export default function CourseEditorPage() {
           />
           <div className="flex flex-wrap items-center gap-2 sm:gap-3">
             {saving ? (
-              <span className="rounded-full bg-gray-100 px-3 py-1.5 text-xs font-semibold text-gray-600 sm:text-sm">
-                Saving…
-              </span>
+              <span className="status-pill status-pill--saving">Saving…</span>
             ) : isDirty ? (
-              <span className="rounded-full bg-amber-100 px-3 py-1.5 text-xs font-semibold text-amber-900 sm:text-sm">
-                Unsaved changes
-              </span>
+              <span className="status-pill status-pill--warning">Unsaved changes</span>
             ) : (
-              <span className="rounded-full bg-emerald-100 px-3 py-1.5 text-xs font-semibold text-emerald-900 sm:text-sm">
+              <span className="status-pill status-pill--success">
                 All saved{lastSavedAt ? ` · ${lastSavedAt}` : ""}
               </span>
             )}
-            <label className="flex cursor-pointer items-center gap-2 text-xs text-gray-600 sm:text-sm">
+            <label className="theme-checkbox">
               <input
                 type="checkbox"
                 checked={published}
                 onChange={(e) => handlePublishToggle(e.target.checked)}
-                className="h-4 w-4 rounded border-gray-300 text-[var(--primary)] focus:ring-[var(--primary)]"
               />
               Published
             </label>
@@ -455,18 +450,18 @@ export default function CourseEditorPage() {
               <button
                 type="button"
                 onClick={() => void goToStep(step.id === "invites" ? "invites" : step.id)}
-                className={`min-h-[44px] rounded-full px-3 py-2 text-xs font-bold transition sm:px-4 sm:text-sm ${
+                className={`step-pill ${
                   (step.id === "invites" && tab === "invites") ||
                   (step.id !== "invites" && tab === "content" && setupPhase === step.id)
-                    ? "bg-[#ffedd5] text-[#c2410c] ring-2 ring-[#fdba74]"
-                    : "bg-gray-100 text-gray-600 hover:bg-gray-200"
+                    ? "step-pill--active"
+                    : ""
                 }`}
               >
                 <span className="hidden sm:inline">{step.label}</span>
                 <span className="sm:hidden">{step.shortLabel}</span>
               </button>
               {index < 2 && (
-                <span className="font-extrabold text-[#ea580c]" aria-hidden>
+                <span className="font-extrabold text-[var(--primary)]" aria-hidden>
                   →
                 </span>
               )}
@@ -474,7 +469,7 @@ export default function CourseEditorPage() {
           ))}
         </div>
 
-        <p className="mt-2 text-xs font-semibold text-gray-500">
+        <p className="mt-2 text-xs font-semibold text-[var(--text-muted)]">
           Your work is stored on the server when you click Save now or Save &amp; continue. Leaving this page with unsaved changes will show a warning.
         </p>
       </div>
@@ -482,10 +477,8 @@ export default function CourseEditorPage() {
       <div className="px-4 py-5 sm:px-6 sm:py-6 lg:px-8">
         {message && (
           <div
-            className={`mb-6 rounded-md border px-4 py-3 text-base ${
-              message.type === "success"
-                ? "border-emerald-200 bg-emerald-50 text-emerald-800"
-                : "border-red-200 bg-red-50 text-red-800"
+            className={`status-banner ${
+              message.type === "success" ? "status-banner--success" : "status-banner--error"
             }`}
           >
             {message.text}
@@ -493,13 +486,11 @@ export default function CourseEditorPage() {
         )}
 
         {!publishCheck.valid && (
-          <div className="mb-6 rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-base text-amber-900">
-            {publishCheck.error}
-          </div>
+          <div className="status-banner status-banner--warning">{publishCheck.error}</div>
         )}
 
         {tab === "invites" && publishCheck.valid && !published && (
-          <div className="mb-6 rounded-md border border-sky-200 bg-sky-50 px-4 py-3 text-base text-sky-900">
+          <div className="status-banner status-banner--info">
             This subject is still a draft. Sending invites will publish it and save your latest changes.
           </div>
         )}

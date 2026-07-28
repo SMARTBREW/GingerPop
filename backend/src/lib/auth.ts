@@ -1,7 +1,8 @@
 import { Request, Response } from "express";
-import { SignJWT, jwtVerify } from "jose";
 import bcrypt from "bcryptjs";
 import { AdminRole } from "@/models/Admin";
+
+const jose = () => import("jose");
 
 const COOKIE_NAME = "admin_token";
 const STUDENT_COOKIE_NAME = "student_token";
@@ -21,6 +22,7 @@ export async function verifyPassword(password: string, hash: string) {
 }
 
 export async function createAdminToken(adminId: string, email: string, role: AdminRole) {
+  const { SignJWT } = await jose();
   return new SignJWT({ adminId, email, role })
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
@@ -29,6 +31,7 @@ export async function createAdminToken(adminId: string, email: string, role: Adm
 }
 
 export async function verifyAdminToken(token: string) {
+  const { jwtVerify } = await jose();
   const { payload } = await jwtVerify(token, getSecret());
   return payload as { adminId: string; email: string; role?: AdminRole };
 }
@@ -64,6 +67,7 @@ export async function getAdminSessionFromRequest(req: Request) {
 /* ── Student auth (parallel to admin) ───────────────────────────────────── */
 
 export async function createStudentToken(studentId: string, email: string) {
+  const { SignJWT } = await jose();
   return new SignJWT({ studentId, email, role: "student" })
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
@@ -72,6 +76,7 @@ export async function createStudentToken(studentId: string, email: string) {
 }
 
 export async function verifyStudentToken(token: string) {
+  const { jwtVerify } = await jose();
   const { payload } = await jwtVerify(token, getSecret());
   return payload as { studentId: string; email: string; role?: string };
 }

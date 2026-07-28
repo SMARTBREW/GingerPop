@@ -15,7 +15,7 @@ function PlayPageInner() {
 
   if (!lessonId) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#fff8f0] text-lg font-bold text-[#6b5b8a]">
+      <div className="mascot-loading flex min-h-screen items-center justify-center text-lg font-bold">
         Loading your quest…
       </div>
     );
@@ -28,7 +28,7 @@ export default function PlayPage() {
   return (
     <Suspense
       fallback={
-        <div className="flex min-h-screen items-center justify-center bg-[#fff8f0] text-lg font-bold text-[#6b5b8a]">
+        <div className="mascot-loading flex min-h-screen items-center justify-center text-lg font-bold">
           Loading your quest…
         </div>
       }

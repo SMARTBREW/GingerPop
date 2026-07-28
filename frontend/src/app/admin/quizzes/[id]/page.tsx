@@ -7,6 +7,7 @@ import Link from "next/link";
 import { EMPTY_QUESTION, Question, QuestionType } from "@/types/quiz";
 import { AdminShell } from "@/components/layout/AdminShell";
 import { MediaUploader } from "@/components/media/MediaUploader";
+import { Button } from "@/components/ui/Button";
 
 interface InvitationRow {
   id: string;
@@ -180,9 +181,7 @@ export default function QuizEditorPage() {
         </Link>
 
         <header className="kid-card mb-6 mt-4 p-6 sm:p-8">
-          <p className="kid-pill mb-3 border-2 border-[#e9d5ff] bg-[#faf5ff] text-[#6d28d9]">
-            🎯 Standalone quiz
-          </p>
+          <p className="kid-pill status-pill status-pill--accent mb-3">🎯 Standalone quiz</p>
           <input
             value={title}
             onChange={(e) => setTitle(e.target.value)}
@@ -206,7 +205,7 @@ export default function QuizEditorPage() {
                   setReferenceCourseId(e.target.value);
                   setReferenceLessonId("");
                 }}
-                className="w-full rounded-xl border-2 border-[#e9d5ff] bg-white px-3 py-2 font-semibold text-[var(--kid-text)] outline-none focus:border-[#a78bfa]"
+                className="theme-input"
               >
                 <option value="">Select subject</option>
                 {referenceCourses.map((course) => (
@@ -222,7 +221,7 @@ export default function QuizEditorPage() {
                 value={referenceLessonId}
                 onChange={(e) => setReferenceLessonId(e.target.value)}
                 disabled={!referenceCourseId}
-                className="w-full rounded-xl border-2 border-[#e9d5ff] bg-white px-3 py-2 font-semibold text-[var(--kid-text)] outline-none focus:border-[#a78bfa] disabled:bg-gray-100 disabled:opacity-60"
+                className="theme-input disabled:opacity-60"
               >
                 <option value="">Select lesson</option>
                 {referenceCourses
@@ -235,16 +234,12 @@ export default function QuizEditorPage() {
           </div>
         </header>
 
-        <div className="mb-6 flex gap-2 rounded-2xl bg-white/70 p-2">
+        <div className="theme-tab-bar mb-6">
           {(["questions", "invites"] as const).map((t) => (
             <button
               key={t}
               onClick={() => setTab(t)}
-              className={`rounded-xl px-4 py-2 text-sm font-extrabold capitalize ${
-                tab === t
-                  ? "bg-[#ffedd5] text-[#c2410c]"
-                  : "text-[var(--kid-muted)] hover:bg-white"
-              }`}
+              className={`theme-tab capitalize ${tab === t ? "theme-tab--active" : ""}`}
             >
               {t}
             </button>
@@ -252,7 +247,7 @@ export default function QuizEditorPage() {
         </div>
 
         {message && (
-          <p className="mb-4 rounded-xl border-2 border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800">
+          <p className="status-banner status-banner--success mb-4 text-sm font-semibold">
             {message}
           </p>
         )}
@@ -275,7 +270,7 @@ export default function QuizEditorPage() {
                   <select
                     value={q.type}
                     onChange={(e) => updateQuestion(idx, { type: e.target.value as QuestionType })}
-                    className="rounded-xl border-2 border-[#e9d5ff] bg-white px-3 py-2 text-sm font-semibold text-[var(--kid-text)]"
+                    className="theme-input theme-input--sm"
                   >
                     <option value="text">Text</option>
                     <option value="image">Image</option>
@@ -287,9 +282,9 @@ export default function QuizEditorPage() {
                     value={q.points}
                     onChange={(e) => updateQuestion(idx, { points: Number(e.target.value) })}
                     placeholder="Points"
-                    className="rounded-xl border-2 border-[#e9d5ff] bg-white px-3 py-2 text-sm font-semibold text-[var(--kid-text)]"
+                    className="theme-input theme-input--sm"
                   />
-                  <div className="rounded-xl border-2 border-[#e9d5ff] bg-[#faf5ff] px-3 py-2">
+                  <div className="theme-panel theme-panel--accent rounded-xl px-3 py-2">
                     <label className="flex items-center gap-2 text-sm font-semibold text-[var(--kid-text)]">
                       <input
                         type="checkbox"
@@ -306,14 +301,14 @@ export default function QuizEditorPage() {
                         value={q.timeLimit}
                         onChange={(e) => updateQuestion(idx, { timeLimit: Number(e.target.value) })}
                         placeholder="Seconds"
-                        className="mt-2 w-full rounded-lg border border-[#e9d5ff] bg-white px-2 py-1 text-sm text-[var(--kid-text)] outline-none"
+                        className="theme-input theme-input--sm mt-2"
                       />
                     )}
                   </div>
                   <select
                     value={q.correctIndex}
                     onChange={(e) => updateQuestion(idx, { correctIndex: Number(e.target.value) })}
-                    className="rounded-xl border-2 border-[#e9d5ff] bg-white px-3 py-2 text-sm font-semibold text-[var(--kid-text)]"
+                    className="theme-input theme-input--sm"
                   >
                     <option value={0}>Answer: A</option>
                     <option value={1}>Answer: B</option>
@@ -327,11 +322,11 @@ export default function QuizEditorPage() {
                   onChange={(e) => updateQuestion(idx, { question: e.target.value })}
                   placeholder="Question text..."
                   rows={2}
-                  className="mb-3 w-full rounded-xl border-2 border-[#e9d5ff] bg-white px-3 py-2 font-semibold text-[var(--kid-text)]"
+                  className="theme-input mb-3"
                 />
 
                 {(q.type === "image" || q.type === "video" || q.type === "audio") && (
-                  <div className="mb-3 rounded-2xl border-2 border-[#e9d5ff] bg-[#faf5ff] p-3">
+                  <div className="theme-panel theme-panel--accent mb-3 rounded-2xl p-3">
                     <MediaUploader
                       key={`${q.id ?? idx}-${q.type}`}
                       type={q.type}
@@ -349,7 +344,7 @@ export default function QuizEditorPage() {
                       value={opt}
                       onChange={(e) => updateOption(idx, oIdx, e.target.value)}
                       placeholder={`Option ${["A", "B", "C", "D"][oIdx]}`}
-                      className="rounded-xl border-2 border-[#e9d5ff] bg-white px-3 py-2 text-sm font-semibold text-[var(--kid-text)]"
+                      className="theme-input theme-input--sm"
                     />
                   ))}
                 </div>
@@ -358,18 +353,14 @@ export default function QuizEditorPage() {
 
             <button
               onClick={() => setQuestions((prev) => [...prev, { ...newQuestion(prev.length), id: `new-${prev.length}` }])}
-              className="kid-card w-full border-dashed py-3 font-extrabold text-[var(--kid-purple)] hover:bg-[#faf5ff]"
+              className="kid-card w-full border-dashed py-3 font-extrabold text-[var(--kid-purple)] hover:bg-[var(--surface-raised)]"
             >
               + Add Question
             </button>
 
-            <button
-              onClick={handleSave}
-              disabled={saving}
-              className="kid-btn-primary w-full justify-center py-3 disabled:opacity-50"
-            >
+            <Button onClick={handleSave} disabled={saving} variant="primary" fullWidth>
               {saving ? "Saving..." : "Save Quiz"}
-            </button>
+            </Button>
           </div>
         )}
 
@@ -384,18 +375,14 @@ export default function QuizEditorPage() {
                 value={emailInput}
                 onChange={(e) => setEmailInput(e.target.value)}
                 placeholder="member1@email.com, member2@email.com"
+                className="theme-input mb-3"
                 rows={4}
-                className="mb-3 w-full rounded-xl border-2 border-[#e9d5ff] bg-white px-3 py-2 text-[var(--kid-text)] outline-none focus:border-[#a78bfa]"
               />
-              <button
-                type="submit"
-                disabled={inviting || questions.length === 0}
-                className="kid-btn-primary px-6 py-2.5 disabled:opacity-50"
-              >
+              <Button type="submit" disabled={inviting || questions.length === 0} variant="primary">
                 {inviting ? "Sending..." : "Send Invites"}
-              </button>
+              </Button>
               {questions.length === 0 && (
-                <p className="mt-2 text-sm font-semibold text-orange-700">Add and save questions before sharing.</p>
+                <p className="mt-2 text-sm font-semibold text-[var(--warning)]">Add and save questions before sharing.</p>
               )}
             </form>
 

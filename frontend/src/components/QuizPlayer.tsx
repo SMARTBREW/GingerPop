@@ -271,13 +271,13 @@ export function QuizPlayer({
             </p>
             {playAgainHref && (
               <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:justify-center">
-                <Link href={playAgainHref} className="kid-btn-primary">
+                <Button href={playAgainHref} variant="primary">
                   Play again
-                </Link>
+                </Button>
                 {showHomeLink && (
-                  <Link href="/" className="kid-btn-secondary">
+                  <Button href="/" variant="secondary">
                     Back home
-                  </Link>
+                  </Button>
                 )}
               </div>
             )}
@@ -313,13 +313,11 @@ export function QuizPlayer({
 
           {playAgainHref && (
             <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:justify-center">
-              <Link href={playAgainHref}>
-                <Button>Retake assessment</Button>
-              </Link>
+              <Button href={playAgainHref}>Retake assessment</Button>
               {showHomeLink && (
-                <Link href="/">
-                  <Button variant="secondary">Return home</Button>
-                </Link>
+                <Button href="/" variant="secondary">
+                  Return home
+                </Button>
               )}
             </div>
           )}

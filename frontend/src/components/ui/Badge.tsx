@@ -3,11 +3,15 @@ import { cn } from "@/lib/cn";
 type BadgeVariant = "default" | "success" | "warning" | "primary" | "neutral";
 
 const styles: Record<BadgeVariant, string> = {
-  default: "bg-gray-100 text-gray-700",
-  primary: "bg-[var(--primary-muted)] text-[var(--primary)] ring-1 ring-inset ring-[var(--primary)]/20",
-  success: "bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-600/10",
-  warning: "bg-amber-50 text-amber-700 ring-1 ring-inset ring-amber-600/10",
-  neutral: "bg-gray-50 text-gray-600 ring-1 ring-inset ring-gray-500/10",
+  default: "bg-[var(--surface-raised)] text-[var(--text-secondary)]",
+  primary:
+    "bg-[var(--primary-muted)] text-[var(--primary)] ring-1 ring-inset ring-[var(--primary)]/20",
+  success:
+    "bg-[var(--success-muted)] text-[var(--success)] ring-1 ring-inset ring-[var(--success)]/20",
+  warning:
+    "bg-[var(--warning-muted)] text-[var(--warning)] ring-1 ring-inset ring-[var(--warning)]/20",
+  neutral:
+    "bg-[var(--surface-raised)] text-[var(--text-muted)] ring-1 ring-inset ring-[var(--border)]",
 };
 
 export function Badge({

@@ -290,13 +290,13 @@ export function MediaUploader({ type, value, onChange, label, onTranscript }: Me
 
   return (
     <div className="w-full">
-      {label && <p className="mb-2 text-sm font-medium text-gray-700">{label}</p>}
+      {label && <p className="mb-2 text-sm font-medium text-[var(--text-secondary)]">{label}</p>}
 
       {/* Existing uploaded media */}
       {value && step === "idle" && (
-        <div className="mb-4 rounded-lg border border-gray-200 bg-gray-50 p-4">
+        <div className="media-panel media-panel--nested mb-4 p-4">
           <div className="mb-3 flex items-center justify-between gap-2">
-            <span className="text-xs font-medium uppercase tracking-wide text-emerald-700">
+            <span className="text-xs font-medium uppercase tracking-wide text-[var(--success)]">
               Uploaded
             </span>
             <Button variant="ghost" size="sm" className="!text-red-600" onClick={removeMedia}>
@@ -312,9 +312,9 @@ export function MediaUploader({ type, value, onChange, label, onTranscript }: Me
             <video src={value} controls playsInline className="w-full max-h-64 rounded-md" />
           )}
           {type === "audio" && onTranscript && transcript && (
-            <div className="mt-3 rounded-md border border-orange-100 bg-orange-50/50 p-3">
-              <p className="text-xs font-medium text-orange-800">Audio transcript</p>
-              <p className="mt-1 text-sm text-gray-700">{transcript}</p>
+            <div className="media-transcript mt-3">
+              <p className="text-xs font-medium text-[var(--warning)]">Audio transcript</p>
+              <p className="mt-1 text-sm text-[var(--text)]">{transcript}</p>
               <Button variant="secondary" size="sm" className="mt-2" onClick={insertTranscript}>
                 Insert transcript into text
               </Button>
@@ -325,7 +325,7 @@ export function MediaUploader({ type, value, onChange, label, onTranscript }: Me
 
       {/* WhatsApp-style recorder panel */}
       {(type === "audio" || type === "video") && (
-        <div className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+        <div className="media-panel p-5 shadow-sm">
           {step === "idle" && !value && (
             <div className="flex flex-col items-center py-4">
               <button
@@ -347,10 +347,10 @@ export function MediaUploader({ type, value, onChange, label, onTranscript }: Me
                   </svg>
                 )}
               </button>
-              <p className="mt-4 text-sm font-medium text-gray-700">
+              <p className="mt-4 text-sm font-medium text-[var(--text)]">
                 Tap to record {typeLabel}
               </p>
-              <p className="mt-1 text-xs text-gray-400">Like WhatsApp — record, preview, then upload</p>
+              <p className="mt-1 text-xs text-[var(--text-muted)]">Like WhatsApp — record, preview, then upload</p>
             </div>
           )}
 
@@ -369,7 +369,7 @@ export function MediaUploader({ type, value, onChange, label, onTranscript }: Me
                   <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-red-400 opacity-75" />
                   <span className="relative inline-flex h-3 w-3 rounded-full bg-red-500" />
                 </span>
-                <span className="text-sm font-medium tabular-nums text-gray-700">
+                <span className="text-sm font-medium tabular-nums text-[var(--text)]">
                   Recording {formatDuration(duration)}
                 </span>
               </div>
@@ -377,14 +377,14 @@ export function MediaUploader({ type, value, onChange, label, onTranscript }: Me
                 Stop recording
               </Button>
               {type === "audio" && onTranscript && (transcript || interimTranscript) && (
-                <div className="mt-4 w-full rounded-md border border-orange-100 bg-orange-50/60 p-3 text-left">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-orange-700">
+                <div className="media-transcript mt-4 w-full text-left">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-[var(--warning)]">
                     Live transcript
                   </p>
-                  <p className="mt-1 text-sm text-gray-800">
+                  <p className="mt-1 text-sm text-[var(--text)]">
                     {transcript}
                     {interimTranscript && (
-                      <span className="text-gray-500"> {interimTranscript}</span>
+                      <span className="text-[var(--text-muted)]"> {interimTranscript}</span>
                     )}
                   </p>
                 </div>
@@ -399,14 +399,14 @@ export function MediaUploader({ type, value, onChange, label, onTranscript }: Me
                 <video src={previewUrl} controls playsInline className="mb-4 w-full max-h-52 rounded-lg" />
               )}
               {type === "audio" && onTranscript && (transcript || interimTranscript) && (
-                <div className="mb-4 w-full rounded-md border border-orange-100 bg-orange-50/60 p-3 text-left">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-orange-700">
+                <div className="media-transcript mb-4 w-full text-left">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-[var(--warning)]">
                     Audio transcript
                   </p>
-                  <p className="mt-1 text-sm text-gray-800">
+                  <p className="mt-1 text-sm text-[var(--text)]">
                     {transcript}
                     {interimTranscript && (
-                      <span className="text-gray-500"> {interimTranscript}</span>
+                      <span className="text-[var(--text-muted)]"> {interimTranscript}</span>
                     )}
                   </p>
                   <Button variant="secondary" size="sm" className="mt-2" onClick={insertTranscript}>
@@ -414,7 +414,7 @@ export function MediaUploader({ type, value, onChange, label, onTranscript }: Me
                   </Button>
                 </div>
               )}
-              <p className="mb-4 text-sm text-gray-600">Review your {typeLabel} — upload or discard</p>
+              <p className="mb-4 text-sm text-[var(--text-secondary)]">Review your {typeLabel} — upload or discard</p>
               <div className="flex gap-3">
                 <Button variant="secondary" onClick={discardPreview}>
                   Discard
@@ -427,11 +427,11 @@ export function MediaUploader({ type, value, onChange, label, onTranscript }: Me
           {step === "uploading" && (
             <div className="flex flex-col items-center py-8 w-full">
               <div className="spinner mb-3" />
-              <p className="text-sm text-gray-600">
+              <p className="text-sm text-[var(--text-secondary)]">
                 Uploading{uploadProgress > 0 ? `… ${uploadProgress}%` : "…"}
               </p>
               {uploadProgress > 0 && (
-                <div className="mt-3 h-2 w-full max-w-xs overflow-hidden rounded-full bg-gray-200">
+                <div className="mt-3 h-2 w-full max-w-xs overflow-hidden rounded-full bg-[var(--border)]">
                   <div
                     className="h-full rounded-full bg-[var(--primary)] transition-all duration-200"
                     style={{ width: `${uploadProgress}%` }}
@@ -444,12 +444,12 @@ export function MediaUploader({ type, value, onChange, label, onTranscript }: Me
           {step === "compressing" && (
             <div className="flex flex-col items-center py-8">
               <div className="spinner mb-3" />
-              <p className="text-sm text-gray-600">Optimizing image…</p>
+              <p className="text-sm text-[var(--text-secondary)]">Optimizing image…</p>
             </div>
           )}
 
           {step === "idle" && (
-            <div className="mt-4 border-t border-gray-100 pt-4 text-center">
+            <div className="mt-4 border-t border-[var(--border)] pt-4 text-center">
               <input
                 ref={fileInputRef}
                 type="file"
@@ -471,7 +471,7 @@ export function MediaUploader({ type, value, onChange, label, onTranscript }: Me
 
       {/* Image upload */}
       {type === "image" && (
-        <div className="rounded-xl border border-dashed border-gray-200 bg-gray-50/50 p-5 text-center">
+        <div className="theme-panel theme-panel--dashed p-5 text-center">
           <input
             ref={fileInputRef}
             type="file"

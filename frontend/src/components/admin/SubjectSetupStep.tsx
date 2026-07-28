@@ -146,19 +146,22 @@ export function SubjectSetupStep({
           </p>
           <button
             type="button"
-            className="kid-card w-full p-6 text-left"
-            style={{ background: meta.color || "#fff7ed" }}
+            className="subject-color-card kid-card w-full p-6 text-left"
+            style={{
+              ["--subject-card-bg" as string]: meta.color || "#fff7ed",
+              ["--subject-accent" as string]: meta.accent || "#ea580c",
+            }}
           >
             <span className="text-4xl" aria-hidden>
               {meta.emoji || "📚"}
             </span>
-            <h2 className="game-font mt-3 text-2xl font-bold" style={{ color: meta.accent || "#ea580c" }}>
+            <h2 className="subject-color-card__title game-font mt-3 text-2xl font-bold">
               {title || "Maths"}
             </h2>
             <p className="mt-1 text-sm font-semibold text-[var(--kid-muted)]">
               {plainPreview(description) || "Numbers, data, shapes & more"}
             </p>
-            <p className="mt-4 text-sm font-extrabold" style={{ color: meta.accent || "#ea580c" }}>
+            <p className="subject-color-card__link mt-4 text-sm font-extrabold">
               {lessonCount} {lessonCount === 1 ? "chapter" : "chapters"} →
             </p>
           </button>

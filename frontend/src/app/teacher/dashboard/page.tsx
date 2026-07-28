@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AdminShell } from "@/components/layout/AdminShell";
 import { PaginatedList } from "@/components/ui/PaginatedList";
+import { Button } from "@/components/ui/Button";
 
 interface CourseSummary {
   id: string;
@@ -174,11 +175,8 @@ export default function TeacherDashboardPage() {
         <p className="game-font text-lg font-bold text-[var(--kid-muted)]">Loading dashboard…</p>
       ) : (
         <>
-          <section
-            className="kid-card mb-8 overflow-hidden p-6 sm:p-8"
-            style={{ background: "linear-gradient(135deg, #fff7ed, #fef9c3)" }}
-          >
-            <p className="kid-pill mb-3 border-2 border-[#fed7aa] bg-white text-[#c2410c]">Teacher dashboard</p>
+          <section className="kid-card dashboard-hero mb-8 overflow-hidden p-6 sm:p-8">
+            <p className="kid-pill status-pill status-pill--warning mb-3">Teacher dashboard</p>
             <h1 className="game-font text-3xl font-bold text-[var(--kid-text)] sm:text-4xl">
               Hi {firstName}! 👋
             </h1>
@@ -186,20 +184,20 @@ export default function TeacherDashboardPage() {
               Build subjects with chapters and lessons, or create a standalone quiz to reference and share.
             </p>
             <div className="mt-6 flex flex-wrap gap-3">
-              <a href="#create-course" className="kid-btn-primary !px-5 !py-2.5 !text-sm">
+              <Button href="#create-course" variant="primary" size="sm">
                 Create a subject →
-              </a>
+              </Button>
             </div>
           </section>
 
           <div className="mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <div className="kid-card p-5 text-center">
               <p className="text-xs font-extrabold uppercase tracking-wide text-[var(--kid-muted)]">Subjects</p>
-              <p className="game-font mt-1 text-3xl font-bold text-[#c2410c]">{stats.total}</p>
+              <p className="game-font mt-1 text-3xl font-bold stat-value--primary">{stats.total}</p>
             </div>
             <div className="kid-card p-5 text-center">
               <p className="text-xs font-extrabold uppercase tracking-wide text-[var(--kid-muted)]">Published</p>
-              <p className="game-font mt-1 text-3xl font-bold text-[#166534]">{stats.published}</p>
+              <p className="game-font mt-1 text-3xl font-bold stat-value--success">{stats.published}</p>
             </div>
             <div className="kid-card p-5 text-center">
               <p className="text-xs font-extrabold uppercase tracking-wide text-[var(--kid-muted)]">Lessons</p>
@@ -207,7 +205,7 @@ export default function TeacherDashboardPage() {
             </div>
             <div className="kid-card p-5 text-center">
               <p className="text-xs font-extrabold uppercase tracking-wide text-[var(--kid-muted)]">Questions</p>
-              <p className="game-font mt-1 text-3xl font-bold text-[#b45309]">{stats.questions}</p>
+              <p className="game-font mt-1 text-3xl font-bold stat-value--warning">{stats.questions}</p>
             </div>
           </div>
 
@@ -225,14 +223,14 @@ export default function TeacherDashboardPage() {
                   onChange={(e) => setNewTitle(e.target.value)}
                   required
                   placeholder="e.g. Maths"
-                  className="w-full rounded-xl border-2 border-[#fed7aa] bg-white px-4 py-3 text-base font-semibold text-[var(--kid-text)] outline-none focus:border-[#ea580c]"
+                  className="theme-input"
                 />
               </label>
-              <button type="submit" disabled={creating} className="kid-btn-primary shrink-0 !px-5 !py-3 !text-sm">
+              <Button type="submit" disabled={creating} variant="primary" size="sm" className="shrink-0">
                 {creating ? "Creating..." : "Create subject"}
-              </button>
+              </Button>
             </form>
-            <div className="my-6 border-t border-[#fed7aa]" />
+            <div className="my-6 border-t border-[var(--border)]" />
             <h3 className="game-font text-xl font-bold text-[var(--kid-text)]">
               Create standalone quiz
             </h3>
@@ -247,12 +245,12 @@ export default function TeacherDashboardPage() {
                   onChange={(e) => setNewQuizTitle(e.target.value)}
                   required
                   placeholder="e.g. Comparing Numbers Check"
-                  className="w-full rounded-xl border-2 border-[#e9d5ff] bg-white px-4 py-3 text-base font-semibold outline-none focus:border-[#a78bfa]"
+                  className="theme-input"
                 />
               </label>
-              <button type="submit" disabled={creatingQuiz} className="kid-btn-secondary shrink-0 !px-5 !py-3 !text-sm">
+              <Button type="submit" disabled={creatingQuiz} variant="secondary" size="sm" className="shrink-0">
                 {creatingQuiz ? "Creating..." : "Create standalone quiz"}
-              </button>
+              </Button>
             </form>
           </section>
 
@@ -265,7 +263,7 @@ export default function TeacherDashboardPage() {
             </div>
 
             {error && (
-              <div className="mb-6 rounded-xl border-2 border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">
+              <div className="status-banner status-banner--error mb-6 px-4 py-3 text-sm font-semibold">
                 {error}
               </div>
             )}
@@ -279,9 +277,9 @@ export default function TeacherDashboardPage() {
                 <p className="mx-auto mt-2 max-w-md text-sm font-semibold text-[var(--kid-muted)]">
                   Create your first subject above to publish lessons on Subjects & Play.
                 </p>
-                <a href="#create-course" className="kid-btn-primary mt-6 inline-flex">
+                <Button href="#create-course" variant="primary" className="mt-6">
                   Create a subject
-                </a>
+                </Button>
               </div>
             )}
 
@@ -298,11 +296,9 @@ export default function TeacherDashboardPage() {
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <span
-                          className="kid-pill !text-xs"
-                          style={{
-                            background: course.published ? "#dcfce7" : "#fef3c7",
-                            color: course.published ? "#166534" : "#92400e",
-                          }}
+                          className={`kid-pill !text-xs ${
+                            course.published ? "status-pill--success" : "status-pill--warning"
+                          } status-pill`}
                         >
                           {course.published ? "Published" : "Draft"}
                         </span>
@@ -321,16 +317,13 @@ export default function TeacherDashboardPage() {
                     </div>
                   </div>
                   <div className="flex shrink-0 flex-wrap items-center gap-2 sm:justify-end">
-                    <Link
-                      href={`/admin/courses/${course.id}`}
-                      className="kid-btn-primary inline-flex !px-4 !py-2 !text-sm"
-                    >
+                    <Button href={`/admin/courses/${course.id}`} variant="primary" size="sm">
                       Edit subject →
-                    </Link>
+                    </Button>
                     <button
                       type="button"
                       onClick={() => void handleDeleteSubject(course)}
-                      className="rounded-full border-2 border-red-200 bg-red-50 px-4 py-2 text-sm font-extrabold text-red-700 transition hover:bg-red-100"
+                      className="danger-btn"
                     >
                       Delete
                     </button>
@@ -376,9 +369,9 @@ export default function TeacherDashboardPage() {
                     )}
                   </div>
                   <div className="flex gap-2">
-                    <Link href={`/admin/quizzes/${quiz.id}`} className="kid-btn-primary !px-4 !py-2 !text-sm">
+                    <Button href={`/admin/quizzes/${quiz.id}`} variant="primary" size="sm">
                       Edit & share →
-                    </Link>
+                    </Button>
                     <button
                       type="button"
                       onClick={() => void handleDeleteQuiz(quiz)}

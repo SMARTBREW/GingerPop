@@ -5,6 +5,7 @@ import Link from "next/link";
 import { KidZone } from "@/components/layout/KidZone";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { SiteHeader, SiteHeaderLink } from "@/components/layout/SiteHeader";
+import { Button } from "@/components/ui/Button";
 
 export default function TeacherLoginPage() {
   const [email, setEmail] = useState("");
@@ -83,9 +84,9 @@ export default function TeacherLoginPage() {
               </div>
             )}
 
-            <button type="submit" disabled={loading} className="kid-btn-primary w-full !mt-2">
+            <Button type="submit" disabled={loading} variant="primary" fullWidth className="!mt-2">
               {loading ? "Signing in..." : "Sign in"}
-            </button>
+            </Button>
           </form>
 
           <p className="mt-6 text-center text-sm font-semibold text-[var(--kid-muted)]">

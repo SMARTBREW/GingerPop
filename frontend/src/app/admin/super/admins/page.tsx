@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AdminShell } from "@/components/layout/AdminShell";
 import { PaginatedList } from "@/components/ui/PaginatedList";
+import { Button } from "@/components/ui/Button";
 
 interface ManagedAdmin {
   id: string;
@@ -206,9 +207,9 @@ export default function SuperAdminsPage() {
                 />
               </label>
               <div className="sm:col-span-2">
-                <button type="submit" disabled={creating} className="kid-btn-primary !px-5 !py-3 !text-sm">
+                <Button type="submit" disabled={creating} variant="primary" size="sm">
                   {creating ? "Creating..." : "Create administrator"}
-                </button>
+                </Button>
               </div>
             </form>
           </section>
@@ -259,20 +260,17 @@ export default function SuperAdminsPage() {
                       </div>
                     </div>
                     <div className="flex shrink-0 flex-wrap gap-2">
-                      <button
-                        type="button"
-                        onClick={() => openEdit(a)}
-                        className="kid-btn-secondary !px-4 !py-2 !text-sm"
-                      >
+                      <Button type="button" onClick={() => openEdit(a)} variant="secondary" size="sm">
                         Edit
-                      </button>
-                      <button
+                      </Button>
+                      <Button
                         type="button"
                         onClick={() => toggleActive(a.id, a.active)}
-                        className="kid-btn-secondary !px-4 !py-2 !text-sm"
+                        variant="secondary"
+                        size="sm"
                       >
                         {a.active ? "Deactivate" : "Activate"}
-                      </button>
+                      </Button>
                       <button
                         type="button"
                         disabled={deletingId === a.id}
@@ -343,20 +341,12 @@ export default function SuperAdminsPage() {
                   </label>
 
                   <div className="flex flex-wrap gap-3 pt-2">
-                    <button
-                      type="button"
-                      onClick={() => setEditing(null)}
-                      className="kid-btn-secondary !px-4 !py-2 !text-sm"
-                    >
+                    <Button type="button" onClick={() => setEditing(null)} variant="secondary" size="sm">
                       Cancel
-                    </button>
-                    <button
-                      type="submit"
-                      disabled={savingEdit}
-                      className="kid-btn-primary !px-4 !py-2 !text-sm"
-                    >
+                    </Button>
+                    <Button type="submit" disabled={savingEdit} variant="primary" size="sm">
                       {savingEdit ? "Saving…" : "Save changes"}
-                    </button>
+                    </Button>
                   </div>
                 </form>
               </div>

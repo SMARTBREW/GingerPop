@@ -3,6 +3,8 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { BrandName } from "@/components/BrandName";
+import { Button } from "@/components/ui/Button";
+import { ThemeToggle } from "@/components/ui/ThemeToggle";
 
 /** Small green frog mark used in the site header (matches the landing page). */
 export function SiteHeaderMascot({ size = 36 }: { size?: number }) {
@@ -39,18 +41,19 @@ export function SiteHeader({
   showMascot?: boolean;
 }) {
   return (
-    <header className="sticky top-0 z-50 border-b-2 border-purple-200/50 bg-white/90 shadow-sm backdrop-blur-2xl">
+    <header className="site-header sticky top-0 z-50 border-b-2 shadow-sm backdrop-blur-2xl">
       <div className="mx-auto flex max-w-[1100px] items-center justify-between gap-3 px-3 py-2.5 sm:gap-4 sm:px-4 md:px-6">
         <Link
           href={brandHref}
-          className="inline-flex flex-shrink-0 items-center gap-2 no-underline sm:gap-2.5"
+          className="site-header-brand inline-flex flex-shrink-0 items-center gap-2 no-underline sm:gap-2.5"
         >
           {showMascot && <SiteHeaderMascot size={32} />}
-          <span className="game-font whitespace-nowrap text-lg font-bold tracking-tight text-gray-800 sm:text-xl md:text-2xl">
+          <span className="game-font site-header-title whitespace-nowrap text-lg font-bold tracking-tight sm:text-xl md:text-2xl">
             <BrandName />
           </span>
         </Link>
         <nav className="flex flex-shrink-0 items-center gap-2 sm:gap-3">
+          <ThemeToggle />
           {actions === undefined ? <SiteHeaderMarketingActions /> : actions}
         </nav>
       </div>
@@ -63,18 +66,14 @@ export function SiteHeaderMarketingActions() {
     <>
       <Link
         href="/login"
-        className="whitespace-nowrap text-xs font-bold text-gray-600 no-underline hover:text-gray-900 sm:text-sm"
+        className="site-header-link whitespace-nowrap text-xs font-bold no-underline sm:text-sm"
       >
         Sign in
       </Link>
-      <Link
-        href="/subjects"
-        className="site-header-play-btn game-font inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap rounded-full border-[2.5px] border-[#e85d04] bg-gradient-to-b from-[#ff9f43] to-[#ff6b35] px-3 py-2 text-xs font-extrabold text-white shadow-[0_5px_0_#c44d00] transition-transform hover:-translate-y-0.5 active:translate-y-1 sm:min-h-[48px] sm:gap-2 sm:px-4 sm:py-2.5 sm:text-sm md:text-base"
-        style={{ textShadow: "0 1px 0 rgba(0,0,0,0.15)" }}
-      >
+      <Button href="/subjects" variant="primary" size="sm">
         🎮 <span className="hidden sm:inline">Play Now</span>
         <span className="sm:hidden">Play</span>
-      </Link>
+      </Button>
     </>
   );
 }
@@ -89,7 +88,7 @@ export function SiteHeaderLink({
   return (
     <Link
       href={href}
-      className="whitespace-nowrap text-xs font-bold text-gray-600 no-underline hover:text-gray-900 sm:text-sm"
+      className="site-header-link whitespace-nowrap text-xs font-bold no-underline sm:text-sm"
     >
       {children}
     </Link>

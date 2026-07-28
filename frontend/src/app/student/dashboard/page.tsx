@@ -8,6 +8,7 @@ import { KidZone } from "@/components/layout/KidZone";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { PaginatedList } from "@/components/ui/PaginatedList";
+import { Button } from "@/components/ui/Button";
 import { PasswordSetupModal } from "@/components/student/PasswordSetupModal";
 import { ChangePasswordModal } from "@/components/student/ChangePasswordModal";
 
@@ -145,9 +146,9 @@ function StudentDashboardInner() {
                 🎒 {student.name}
               </span>
             )}
-            <Link href="/subjects" className="kid-btn-secondary !px-3 !py-1.5 !text-sm">
+            <Button href="/subjects" variant="secondary" size="sm">
               Practice
-            </Link>
+            </Button>
             <button
               type="button"
               onClick={() => setShowChangePassword(true)}
@@ -167,13 +168,8 @@ function StudentDashboardInner() {
       />
 
       <main className="page-shell relative flex-1 py-8 sm:py-12">
-        <section
-          className="kid-card mb-8 overflow-hidden p-6 sm:p-8"
-          style={{ background: "linear-gradient(135deg, #f0fdf4, #ecfeff)" }}
-        >
-          <p className="kid-pill mb-3 border-2 border-[#bbf7d0] bg-white text-[#166534]">
-            Student dashboard
-          </p>
+        <section className="kid-card dashboard-hero dashboard-hero--cool mb-8 overflow-hidden p-6 sm:p-8">
+          <p className="kid-pill status-pill status-pill--success mb-3">Student dashboard</p>
           <h1 className="game-font text-3xl font-bold text-[var(--kid-text)] sm:text-4xl">
             Hi {student?.name?.split(" ")[0] ?? "there"}! 👋
           </h1>
@@ -182,12 +178,12 @@ function StudentDashboardInner() {
             anytime.
           </p>
           <div className="mt-6 flex flex-wrap gap-3">
-            <Link href="/subjects" className="kid-btn-primary !px-5 !py-2.5 !text-sm">
+            <Button href="/subjects" variant="primary" size="sm">
               Browse subjects →
-            </Link>
-            <a href="#my-courses" className="kid-btn-secondary !px-5 !py-2.5 !text-sm">
+            </Button>
+            <Button href="#my-courses" variant="secondary" size="sm">
               My courses
-            </a>
+            </Button>
           </div>
         </section>
 
@@ -196,7 +192,7 @@ function StudentDashboardInner() {
             <p className="text-xs font-extrabold uppercase tracking-wide text-[var(--kid-muted)]">
               Active quests
             </p>
-            <p className="game-font mt-1 text-3xl font-bold text-[#166534]">{stats.active}</p>
+            <p className="game-font mt-1 text-3xl font-bold stat-value--success">{stats.active}</p>
           </div>
           <div className="kid-card p-5 text-center">
             <p className="text-xs font-extrabold uppercase tracking-wide text-[var(--kid-muted)]">
@@ -242,9 +238,9 @@ function StudentDashboardInner() {
                 Ask your teacher to invite <strong>{student?.email}</strong>, or start a practice
                 quest while you wait.
               </p>
-              <Link href="/subjects" className="kid-btn-primary mt-6 inline-flex">
+              <Button href="/subjects" variant="primary" className="mt-6">
                 Start practice quest
-              </Link>
+              </Button>
             </div>
           )}
 
@@ -286,12 +282,9 @@ function StudentDashboardInner() {
                   </div>
                   <div className="shrink-0 sm:text-right">
                     {!item.expired ? (
-                      <Link
-                        href={item.learnUrl}
-                        className="kid-btn-primary inline-flex !px-4 !py-2 !text-sm"
-                      >
+                      <Button href={item.learnUrl} variant="primary" size="sm">
                         {item.phase === "completed" ? "Review quest →" : "Continue quest →"}
-                      </Link>
+                      </Button>
                     ) : (
                       <p className="text-sm font-bold text-[#b45309]">
                         Ask your teacher for a new invite

@@ -1,7 +1,8 @@
-import Link from "next/link";
 import { BrandName } from "@/components/BrandName";
+import { LandingHeroTetris } from "@/components/landing/LandingHeroTetris";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { SiteHeader } from "@/components/layout/SiteHeader";
+import { Button } from "@/components/ui/Button";
 
 /* ── Mascot SVG (same green frog from play page) ── */
 function LandingMascotSvg({
@@ -160,9 +161,9 @@ const steps = [
 export default function HomePage() {
   return (
     <div
+      className="lnd-page-bg"
       style={{
         minHeight: "100vh",
-        background: "linear-gradient(145deg, #fef3e8 0%, #f0ffe8 40%, #e8f4ff 75%, #f5e8ff 100%)",
         fontFamily: "'Nunito', system-ui, sans-serif",
         overflowX: "hidden",
         position: "relative",
@@ -256,16 +257,13 @@ export default function HomePage() {
           aspect-ratio: 1;
           left: -4%;
           top: 28%;
-          background: #ffe566;
-          opacity: 0.62;
+          animation-delay: 0s;
         }
         .lnd-hero-blob--purple {
           width: clamp(140px, 46%, 210px);
           aspect-ratio: 1;
           left: 34%;
           top: 6%;
-          background: #a78bfa;
-          opacity: 0.52;
           animation-delay: 1s;
           animation-duration: 7s;
         }
@@ -433,11 +431,11 @@ export default function HomePage() {
 
       {/* Decorative floating blobs (page background — not hero headline) */}
       <div className="lnd-page-blobs" aria-hidden>
-        <div style={{ position: "absolute", top: "5%", left: "-5%", width: 220, height: 220, borderRadius: "50%", background: "#ffe566", opacity: 0.45, animation: "lnd-blob-pulse 6s ease-in-out infinite" }} />
-        <div style={{ position: "absolute", top: "3%", right: "-4%", width: 180, height: 180, borderRadius: "50%", background: "#a78bfa", opacity: 0.4, animation: "lnd-blob-pulse 7s ease-in-out infinite 1s" }} />
-        <div style={{ position: "absolute", top: "42%", left: "-3%", width: 140, height: 140, borderRadius: "50%", background: "#7ee081", opacity: 0.35, animation: "lnd-blob-pulse 5s ease-in-out infinite 0.5s" }} />
-        <div style={{ position: "absolute", bottom: "20%", right: "-2%", width: 160, height: 160, borderRadius: "50%", background: "#ff6b9d", opacity: 0.3, animation: "lnd-blob-pulse 8s ease-in-out infinite 2s" }} />
-        <div style={{ position: "absolute", bottom: "5%", left: "20%", width: 120, height: 120, borderRadius: "50%", background: "#38bdf8", opacity: 0.3, animation: "lnd-blob-pulse 6s ease-in-out infinite 1.5s" }} />
+        <div className="lnd-page-blob--yellow" style={{ position: "absolute", top: "5%", left: "-5%", width: 220, height: 220, borderRadius: "50%", animation: "lnd-blob-pulse 6s ease-in-out infinite" }} />
+        <div className="lnd-page-blob--purple" style={{ position: "absolute", top: "3%", right: "-4%", width: 180, height: 180, borderRadius: "50%", animation: "lnd-blob-pulse 7s ease-in-out infinite 1s" }} />
+        <div className="lnd-page-blob--green" style={{ position: "absolute", top: "42%", left: "-3%", width: 140, height: 140, borderRadius: "50%", animation: "lnd-blob-pulse 5s ease-in-out infinite 0.5s" }} />
+        <div className="lnd-page-blob--pink" style={{ position: "absolute", bottom: "20%", right: "-2%", width: 160, height: 160, borderRadius: "50%", animation: "lnd-blob-pulse 8s ease-in-out infinite 2s" }} />
+        <div className="lnd-page-blob--purple" style={{ position: "absolute", bottom: "5%", left: "20%", width: 120, height: 120, borderRadius: "50%", animation: "lnd-blob-pulse 6s ease-in-out infinite 1.5s" }} />
         {/* Floating sparkle emojis */}
         <span style={{ position: "absolute", top: "12%", left: "8%", fontSize: "2rem", animation: "lnd-sparkle 3s ease-in-out infinite", opacity: 0.4 }}>✨</span>
         <span style={{ position: "absolute", top: "20%", right: "10%", fontSize: "1.75rem", animation: "lnd-sparkle 4s ease-in-out infinite 1s", opacity: 0.35 }}>🌟</span>
@@ -482,124 +480,24 @@ export default function HomePage() {
           </p>
 
           <div className="lnd-hero-actions flex flex-wrap items-center gap-4 sm:gap-5">
-            <Link
-              href="/subjects"
-              className="lnd-btn inline-flex min-h-[52px] items-center gap-2 whitespace-nowrap rounded-full border-[3.5px] border-[#e85d04] bg-gradient-to-b from-[#ff9f43] to-[#ff6b35] px-5 py-3 text-base font-extrabold text-white shadow-[0_8px_0_#c44d00,0_12px_24px_rgba(255,107,53,0.3)] sm:min-h-[56px] sm:px-8 sm:py-4 sm:text-lg md:text-xl"
-              style={{ fontFamily: "'Fredoka', system-ui, sans-serif", textShadow: "0 2px 0 rgba(0,0,0,0.15)" }}
-            >
+            <Button href="/subjects" variant="primary" size="lg">
               🎯 <span className="hidden sm:inline">Try a Practice Quest</span>
               <span className="sm:hidden">Practice Quest</span>
-            </Link>
+            </Button>
             <p className="max-w-[160px] whitespace-normal text-xs font-bold leading-snug text-gray-400 sm:max-w-[180px] sm:text-sm">
               Got an email invite? Tap that link first!
             </p>
           </div>
         </div>
 
-        {/* Desktop mascot cluster (original layout) */}
+        {/* Desktop hero visual — self-playing Tetris */}
         <div className="lnd-hero-mascot--desktop">
-          <div style={{ position: "relative", zIndex: 2 }}>
-            <LandingMascotSvg size={200} expression="excited" floatDelay="0s" />
-          </div>
-          <div style={{ position: "absolute", top: 8, right: 0, zIndex: 1 }}>
-            <StarMascotSvg size={64} />
-          </div>
-          <div style={{ position: "absolute", bottom: 8, left: 0, zIndex: 1 }}>
-            <RocketMascotSvg size={58} />
-          </div>
-          <div
-            style={{
-              position: "absolute",
-              top: 0,
-              right: -8,
-              background: "white",
-              border: "2.5px solid #e5e7eb",
-              borderRadius: "1rem",
-              borderBottomLeftRadius: "0.25rem",
-              padding: "0.65rem 1rem",
-              fontSize: "0.875rem",
-              fontWeight: 700,
-              color: "#374151",
-              maxWidth: 150,
-              boxShadow: "0 4px 12px rgba(0,0,0,0.08)",
-              lineHeight: 1.4,
-              animation: "lnd-float-alt 4s ease-in-out infinite",
-            }}
-          >
-            {"Hi! I'm your quiz buddy! 🌟"}
-          </div>
-          <div
-            style={{
-              position: "absolute",
-              bottom: 24,
-              right: 0,
-              display: "flex",
-              alignItems: "center",
-              gap: "0.35rem",
-              padding: "0.45rem 0.85rem",
-              borderRadius: 999,
-              background: "#fffbeb",
-              border: "2px solid #fcd34d",
-              color: "#92400e",
-              fontSize: "0.9rem",
-              fontWeight: 800,
-              boxShadow: "0 4px 0 #fcd34d",
-              animation: "lnd-float 5s ease-in-out 1s infinite",
-            }}
-          >
-            ⭐ 240 pts
-          </div>
-          <div
-            style={{
-              position: "absolute",
-              top: 80,
-              left: 0,
-              display: "flex",
-              alignItems: "center",
-              gap: "0.35rem",
-              padding: "0.45rem 0.85rem",
-              borderRadius: 999,
-              background: "#fff1f0",
-              border: "2px solid #fca5a5",
-              color: "#dc2626",
-              fontSize: "0.9rem",
-              fontWeight: 800,
-              boxShadow: "0 4px 0 #fca5a5",
-              animation: "lnd-float-alt 4s ease-in-out 0.5s infinite",
-            }}
-          >
-            🔥 7 lives
-          </div>
+          <LandingHeroTetris variant="desktop" />
         </div>
 
-        {/* Mobile mascot cluster */}
+        {/* Mobile hero visual */}
         <div className="lnd-hero-mascot--mobile">
-          <div
-            className="relative"
-            style={{ animation: "lnd-float 3s ease-in-out infinite" }}
-          >
-            <LandingMascotSvg size={160} expression="excited" floatDelay="0s" noFloat />
-            {/* Star in top-right */}
-            <div className="absolute -right-2 -top-3">
-              <StarMascotSvg size={48} noFloat />
-            </div>
-            {/* Rocket in bottom-left */}
-            <div className="absolute -bottom-1 -left-4">
-              <RocketMascotSvg size={44} noFloat />
-            </div>
-            {/* Speech bubble */}
-            <div className="absolute -right-4 -top-10 max-w-[120px] whitespace-normal rounded-2xl rounded-bl-sm border-[2.5px] border-gray-200 bg-white px-3 py-2 text-[0.7rem] font-bold leading-snug text-gray-600 shadow-lg sm:max-w-[140px] sm:px-4 sm:py-2.5 sm:text-xs md:max-w-[150px] md:text-sm">
-              {"Hi! I'm your quiz buddy! 🌟"}
-            </div>
-            {/* Score pill */}
-            <div className="absolute -bottom-2 -right-6 flex items-center gap-1.5 whitespace-nowrap rounded-full border-2 border-[#fcd34d] bg-[#fffbeb] px-2.5 py-1.5 text-xs font-extrabold text-[#92400e] shadow-[0_4px_0_#fcd34d] sm:px-3 sm:py-2 sm:text-sm">
-              ⭐ 240 pts
-            </div>
-            {/* Lives pill */}
-            <div className="absolute -left-8 top-10 flex items-center gap-1.5 whitespace-nowrap rounded-full border-2 border-[#fca5a5] bg-[#fff1f0] px-2.5 py-1.5 text-xs font-extrabold text-red-600 shadow-[0_4px_0_#fca5a5] sm:top-12 sm:px-3 sm:py-2 sm:text-sm">
-              🔥 7 lives
-            </div>
-          </div>
+          <LandingHeroTetris variant="mobile" />
         </div>
       </section>
 
@@ -677,21 +575,13 @@ export default function HomePage() {
             Check your inbox for your quest link, or try a practice round first and meet your quiz buddy!
           </p>
           <div className="flex flex-wrap justify-center gap-4 sm:gap-5">
-            <Link
-              href="/subjects"
-              className="lnd-btn inline-flex min-h-[52px] items-center gap-2 whitespace-nowrap rounded-full border-[3.5px] border-[#e85d04] bg-gradient-to-b from-[#ff9f43] to-[#ff6b35] px-6 py-3 text-base font-extrabold text-white shadow-[0_8px_0_#c44d00,0_12px_24px_rgba(255,107,53,0.3)] sm:min-h-[56px] sm:px-8 sm:py-4 sm:text-lg md:text-xl"
-              style={{ fontFamily: "'Fredoka', system-ui, sans-serif", textShadow: "0 2px 0 rgba(0,0,0,0.15)" }}
-            >
+            <Button href="/subjects" variant="primary" size="lg">
               🎮 <span className="hidden sm:inline">Start Practice Quest</span>
               <span className="sm:hidden">Practice Quest</span>
-            </Link>
-            <Link
-              href="/login"
-              className="lnd-btn-secondary inline-flex min-h-[52px] items-center gap-2 whitespace-nowrap rounded-full border-[3.5px] border-[#7c3aed] bg-gradient-to-b from-[#c4b5fd] to-[#a78bfa] px-6 py-3 text-base font-extrabold text-white shadow-[0_8px_0_#6d28d9,0_12px_24px_rgba(124,58,237,0.3)] sm:min-h-[56px] sm:px-8 sm:py-4 sm:text-lg md:text-xl"
-              style={{ fontFamily: "'Fredoka', system-ui, sans-serif", textShadow: "0 2px 0 rgba(0,0,0,0.15)" }}
-            >
+            </Button>
+            <Button href="/login" variant="secondary" size="lg">
               🔐 Sign in
-            </Link>
+            </Button>
           </div>
         </div>
       </section>

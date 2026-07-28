@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import { cn } from "@/lib/cn";
 import { KidZone } from "@/components/layout/KidZone";
 import { SiteFooter } from "@/components/layout/SiteFooter";
+import { ThemeToggle } from "@/components/ui/ThemeToggle";
 
 export interface AdminUser {
   id: string;
@@ -41,8 +42,8 @@ function NavItem({
       className={cn(
         "flex min-h-11 items-center gap-3 rounded-2xl px-3 py-2.5 text-base font-extrabold transition-colors",
         active
-          ? "bg-[#ffedd5] text-[#c2410c] shadow-sm"
-          : "text-[var(--kid-muted)] hover:bg-white/80 hover:text-[var(--kid-text)]",
+          ? "bg-[var(--primary-muted)] text-[var(--primary)]"
+          : "text-[var(--kid-muted)] hover:bg-[var(--surface-raised)] hover:text-[var(--kid-text)]",
       )}
     >
       <span className="text-lg" aria-hidden>
@@ -108,7 +109,7 @@ export function AdminShell({ children, flush }: AdminShellProps) {
 
   const sidebar = (
     <>
-      <div className="flex h-16 items-center justify-between border-b-2 border-[#fed7aa]/80 px-4 lg:px-5">
+      <div className="flex h-16 items-center justify-between border-b-2 border-[var(--border)] px-4 lg:px-5">
         <Link
           href="/teacher/dashboard"
           className="game-font text-xl font-bold text-[var(--kid-text)]"
@@ -116,16 +117,19 @@ export function AdminShell({ children, flush }: AdminShellProps) {
         >
           <BrandName />
         </Link>
-        <button
+        <div className="flex items-center gap-2">
+          <ThemeToggle />
+          <button
           type="button"
           aria-label="Close menu"
           onClick={closeMenu}
-          className="rounded-full p-2 text-[var(--kid-muted)] hover:bg-white/80 lg:hidden"
+          className="rounded-full p-2 text-[var(--kid-muted)] hover:bg-[var(--surface-raised)] lg:hidden"
         >
           <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
           </svg>
         </button>
+        </div>
       </div>
 
       <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4">
@@ -175,7 +179,7 @@ export function AdminShell({ children, flush }: AdminShellProps) {
         <button
           type="button"
           onClick={logout}
-          className="mt-3 w-full rounded-2xl px-3 py-2.5 text-sm font-extrabold text-[var(--kid-muted)] hover:bg-white/80 hover:text-[var(--kid-text)]"
+          className="mt-3 w-full rounded-2xl px-3 py-2.5 text-sm font-extrabold text-[var(--kid-muted)] hover:bg-[var(--surface-raised)] hover:text-[var(--kid-text)]"
         >
           Sign out
         </button>
@@ -199,7 +203,7 @@ export function AdminShell({ children, flush }: AdminShellProps) {
 
       <aside
         className={cn(
-          "fixed inset-y-0 left-0 z-50 flex w-[min(100%,18rem)] flex-col border-r-2 border-[#fed7aa]/80 bg-white/90 backdrop-blur-md transition-transform duration-200 lg:w-64 lg:translate-x-0",
+          "fixed inset-y-0 left-0 z-50 flex w-[min(100%,18rem)] flex-col border-r-2 border-[var(--border)] bg-[var(--surface)]/90 backdrop-blur-md transition-transform duration-200 lg:w-64 lg:translate-x-0",
           menuOpen ? "translate-x-0" : "-translate-x-full",
         )}
       >
@@ -207,20 +211,21 @@ export function AdminShell({ children, flush }: AdminShellProps) {
       </aside>
 
       <div className="relative flex min-w-0 flex-1 flex-col lg:pl-64">
-        <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b-2 border-white/60 bg-white/75 px-4 backdrop-blur-md lg:hidden">
+        <header className="site-header sticky top-0 z-30 flex h-14 items-center gap-3 border-b-2 px-4 backdrop-blur-md lg:hidden">
           <button
             type="button"
             aria-label="Open menu"
             onClick={() => setMenuOpen(true)}
-            className="rounded-full p-2 text-[var(--kid-text)] hover:bg-white/80"
+            className="rounded-full p-2 text-[var(--kid-text)] hover:bg-[var(--surface-raised)]"
           >
             <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
             </svg>
           </button>
-          <Link href="/teacher/dashboard" className="game-font text-lg font-bold text-[var(--kid-text)]">
+          <Link href="/teacher/dashboard" className="game-font site-header-title min-w-0 flex-1 truncate text-lg font-bold">
             <BrandName />
           </Link>
+          <ThemeToggle />
         </header>
 
         <main

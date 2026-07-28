@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Button } from "@/components/ui/Button";
 
 interface ChangePasswordModalProps {
   onClose: () => void;
@@ -115,16 +116,12 @@ export function ChangePasswordModal({ onClose }: ChangePasswordModalProps) {
             )}
 
             <div className="flex flex-wrap gap-3 pt-1">
-              <button
-                type="button"
-                onClick={onClose}
-                className="kid-btn-secondary !px-4 !py-2 !text-sm"
-              >
+              <Button type="button" onClick={onClose} variant="secondary" size="sm">
                 Cancel
-              </button>
-              <button type="submit" disabled={loading} className="kid-btn-primary !px-4 !py-2 !text-sm">
+              </Button>
+              <Button type="submit" disabled={loading} variant="primary" size="sm">
                 {loading ? "Saving…" : "Update password"}
-              </button>
+              </Button>
             </div>
           </form>
         )}

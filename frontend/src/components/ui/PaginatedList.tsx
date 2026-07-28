@@ -2,6 +2,7 @@
 
 import { ReactNode } from "react";
 import { usePagination } from "@/lib/use-pagination";
+import { Button } from "@/components/ui/Button";
 
 interface PaginatedListProps<T> {
   items: T[];
@@ -39,9 +40,9 @@ export function PaginatedList<T>({
 
   return (
     <div className={className}>
-      <div className="kid-card overflow-hidden divide-y divide-[#fed7aa]/60">
+      <div className="kid-card list-panel">
         {pageItems.map((item, index) => (
-          <div key={keyExtractor(item, index)} className="bg-white/80">
+          <div key={keyExtractor(item, index)} className="list-row">
             {renderItem(item, index)}
           </div>
         ))}
@@ -52,25 +53,27 @@ export function PaginatedList<T>({
           Showing {rangeStart}–{rangeEnd} of {totalItems}
         </p>
         <div className="flex items-center gap-2">
-          <button
+          <Button
             type="button"
             onClick={goPrev}
             disabled={!hasPrev}
-            className="kid-btn-secondary !px-3 !py-1.5 !text-sm disabled:cursor-not-allowed disabled:opacity-50"
+            variant="secondary"
+            size="sm"
           >
             ← Prev
-          </button>
+          </Button>
           <span className="px-2 text-sm font-bold text-[var(--kid-text)]">
             Page {page} of {totalPages}
           </span>
-          <button
+          <Button
             type="button"
             onClick={goNext}
             disabled={!hasNext}
-            className="kid-btn-secondary !px-3 !py-1.5 !text-sm disabled:cursor-not-allowed disabled:opacity-50"
+            variant="secondary"
+            size="sm"
           >
             Next →
-          </button>
+          </Button>
         </div>
       </div>
     </div>

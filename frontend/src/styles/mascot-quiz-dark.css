@@ -1,0 +1,220 @@
+/* Mascot play shell + admin editor previews — dark mode */
+
+/* ── Shared: player card, panels, options ── */
+[data-theme="dark"] .mascot-shell .mascot-player-card,
+[data-theme="dark"] .admin-play-editor .mascot-player-card,
+[data-theme="dark"] .admin-quiz-editor .mascot-player-card {
+  background: var(--surface-raised);
+  border-color: var(--border);
+  box-shadow: 0 6px 0 color-mix(in srgb, var(--border) 55%, transparent);
+}
+
+[data-theme="dark"] .mascot-shell .mascot-player-left,
+[data-theme="dark"] .admin-play-editor .mascot-player-left,
+[data-theme="dark"] .admin-quiz-editor .mascot-player-left {
+  background: linear-gradient(145deg, #0f1a14 0%, #0a1410 100%);
+  border-color: var(--border);
+}
+
+[data-theme="dark"] .mascot-shell .mascot-player-left-quiz,
+[data-theme="dark"] .admin-play-editor .mascot-player-left-quiz,
+[data-theme="dark"] .admin-quiz-editor .mascot-player-left-quiz {
+  background: linear-gradient(145deg, #0f1524 0%, #0a1220 100%);
+  border-color: var(--border);
+}
+
+[data-theme="dark"] .mascot-shell .mascot-player-right,
+[data-theme="dark"] .mascot-shell .mascot-player-right-quiz,
+[data-theme="dark"] .admin-play-editor .mascot-player-right,
+[data-theme="dark"] .admin-play-editor .mascot-player-right-quiz,
+[data-theme="dark"] .admin-quiz-editor .mascot-player-right,
+[data-theme="dark"] .admin-quiz-editor .mascot-player-right-quiz {
+  background: var(--surface-raised);
+  color: var(--text);
+}
+
+[data-theme="dark"] .mascot-shell .mascot-lesson-title,
+[data-theme="dark"] .admin-play-editor .mascot-lesson-title,
+[data-theme="dark"] .admin-quiz-editor .mascot-lesson-title,
+[data-theme="dark"] .mascot-shell .mascot-player-left h2,
+[data-theme="dark"] .mascot-shell .mascot-player-left p,
+[data-theme="dark"] .admin-play-editor .mascot-player-left h2,
+[data-theme="dark"] .admin-play-editor .mascot-player-left p,
+[data-theme="dark"] .mascot-shell .mascot-question-title,
+[data-theme="dark"] .mascot-shell .mascot-question-sub,
+[data-theme="dark"] .admin-quiz-editor .mascot-question-title,
+[data-theme="dark"] .admin-quiz-editor .mascot-question-sub {
+  color: var(--text);
+}
+
+[data-theme="dark"] .mascot-shell .mascot-question-sub,
+[data-theme="dark"] .admin-quiz-editor .mascot-question-sub {
+  color: var(--text-secondary);
+}
+
+[data-theme="dark"] .mascot-shell .mascot-badge,
+[data-theme="dark"] .admin-play-editor .mascot-badge,
+[data-theme="dark"] .admin-quiz-editor .mascot-badge {
+  background: var(--success-muted);
+  border-color: color-mix(in srgb, var(--success) 45%, transparent);
+  color: var(--success);
+}
+
+[data-theme="dark"] .mascot-shell .mascot-badge-timer,
+[data-theme="dark"] .admin-play-editor .mascot-badge-timer,
+[data-theme="dark"] .admin-quiz-editor .mascot-badge-timer {
+  background: var(--warning-muted);
+  border-color: color-mix(in srgb, var(--warning) 45%, transparent);
+  color: var(--warning);
+}
+
+[data-theme="dark"] .mascot-shell .mascot-speech-bubble,
+[data-theme="dark"] .mascot-shell .mascot-lesson-speech-bubble,
+[data-theme="dark"] .admin-play-editor .mascot-speech-bubble,
+[data-theme="dark"] .admin-quiz-editor .mascot-speech-bubble,
+[data-theme="dark"] .admin-play-editor .mascot-lesson-speech-bubble {
+  background: var(--surface);
+  border-color: var(--border);
+  color: var(--text);
+}
+
+[data-theme="dark"] .mascot-shell .mascot-diagram-wrap,
+[data-theme="dark"] .admin-play-editor .mascot-diagram-wrap,
+[data-theme="dark"] .admin-quiz-editor .mascot-diagram-wrap {
+  background: color-mix(in srgb, var(--surface) 90%, var(--accent-muted));
+  border-color: var(--border);
+}
+
+[data-theme="dark"] .mascot-shell .mascot-diagram-label,
+[data-theme="dark"] .mascot-shell .mascot-fact-item {
+  color: var(--text-secondary);
+}
+
+[data-theme="dark"] .mascot-shell .mascot-option,
+[data-theme="dark"] .admin-play-editor .mascot-option,
+[data-theme="dark"] .admin-quiz-editor .mascot-option {
+  background: var(--surface);
+  border-color: var(--border);
+  color: var(--text);
+  box-shadow: 0 6px 0 color-mix(in srgb, var(--border) 70%, transparent);
+}
+
+[data-theme="dark"] .mascot-shell .mascot-option-emoji,
+[data-theme="dark"] .admin-play-editor .mascot-option-emoji,
+[data-theme="dark"] .admin-quiz-editor .mascot-option-emoji {
+  background: color-mix(in srgb, var(--surface-raised) 80%, var(--border));
+}
+
+[data-theme="dark"] .mascot-shell .mascot-option:hover:not(:disabled),
+[data-theme="dark"] .admin-play-editor .mascot-option:hover:not(:disabled),
+[data-theme="dark"] .admin-quiz-editor .mascot-option:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+  background: color-mix(in srgb, var(--accent-muted) 60%, var(--surface));
+  box-shadow: 0 8px 0 color-mix(in srgb, var(--accent) 35%, transparent);
+}
+
+[data-theme="dark"] .mascot-shell .mascot-option.correct,
+[data-theme="dark"] .admin-play-editor .mascot-option.correct,
+[data-theme="dark"] .admin-quiz-editor .mascot-option.correct {
+  background: var(--success-muted);
+  border-color: var(--success);
+  box-shadow: 0 6px 0 color-mix(in srgb, var(--success) 55%, transparent);
+}
+
+[data-theme="dark"] .mascot-shell .mascot-option.wrong,
+[data-theme="dark"] .admin-play-editor .mascot-option.wrong,
+[data-theme="dark"] .admin-quiz-editor .mascot-option.wrong {
+  background: var(--danger-muted);
+  border-color: var(--danger);
+  box-shadow: 0 6px 0 color-mix(in srgb, var(--danger) 55%, transparent);
+}
+
+[data-theme="dark"] .mascot-shell .mascot-option-text,
+[data-theme="dark"] .admin-play-editor .mascot-option-text,
+[data-theme="dark"] .admin-quiz-editor .mascot-option-text {
+  color: var(--text);
+}
+
+/* ── Play shell only (header, footer, page bg) ── */
+[data-theme="dark"] .mascot-shell {
+  background: linear-gradient(145deg, #0a0f1c 0%, #0f1524 45%, #12101f 100%);
+  color: var(--text);
+}
+
+[data-theme="dark"] .mascot-shell .mascot-header {
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  border-bottom-color: var(--border);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+}
+
+[data-theme="dark"] .mascot-shell .mascot-header-brand {
+  background: var(--surface-raised);
+  border-color: var(--border);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+}
+
+[data-theme="dark"] .mascot-shell .mascot-header-brand:hover {
+  background: color-mix(in srgb, var(--surface-raised) 85%, var(--primary-muted));
+}
+
+[data-theme="dark"] .mascot-shell .mascot-header-brand-text,
+[data-theme="dark"] .mascot-shell .mascot-header-lesson-title {
+  color: var(--text);
+}
+
+[data-theme="dark"] .mascot-shell .mascot-header-lesson-badge {
+  color: var(--text-secondary);
+}
+
+[data-theme="dark"] .mascot-shell .mascot-header-bar {
+  background: color-mix(in srgb, var(--border) 60%, transparent);
+}
+
+[data-theme="dark"] .mascot-shell .mascot-audio-btn {
+  background: var(--surface-raised);
+  border-color: var(--border);
+  color: var(--text);
+}
+
+[data-theme="dark"] .mascot-shell .mascot-audio-btn:hover {
+  background: color-mix(in srgb, var(--surface-raised) 80%, var(--primary-muted));
+}
+
+[data-theme="dark"] .mascot-shell .mascot-footer-stripe {
+  background: color-mix(in srgb, var(--surface) 94%, transparent);
+  border-top-color: var(--border);
+  box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.25);
+}
+
+[data-theme="dark"] .mascot-shell .mascot-journey-footer-text,
+[data-theme="dark"] .mascot-shell .mascot-journey-footer-progress {
+  color: var(--text);
+}
+
+[data-theme="dark"] .mascot-shell .mascot-progress-dot {
+  background: color-mix(in srgb, var(--border) 80%, transparent);
+}
+
+[data-theme="dark"] .mascot-shell .mascot-progress-dot.done {
+  background: var(--success);
+}
+
+[data-theme="dark"] .mascot-shell .mascot-progress-dot.active {
+  background: var(--primary);
+}
+
+[data-theme="dark"] .mascot-loading {
+  background: var(--background);
+  color: var(--text-secondary);
+}
+
+@media (max-width: 1024px) {
+  [data-theme="dark"] .mascot-shell .mascot-player-left,
+  [data-theme="dark"] .mascot-shell .mascot-player-left-quiz,
+  [data-theme="dark"] .admin-play-editor .admin-mascot-preview .mascot-player-left,
+  [data-theme="dark"] .admin-play-editor .admin-mascot-preview .mascot-player-left-quiz,
+  [data-theme="dark"] .admin-quiz-editor .admin-mascot-preview .mascot-player-left,
+  [data-theme="dark"] .admin-quiz-editor .admin-mascot-preview .mascot-player-left-quiz {
+    border-bottom-color: var(--border);
+  }
+}

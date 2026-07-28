@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { AdminShell } from "@/components/layout/AdminShell";
 import { PaginatedList } from "@/components/ui/PaginatedList";
+import { Button } from "@/components/ui/Button";
 
 interface ManagedStudent {
   id: string;
@@ -210,9 +211,9 @@ export default function TeacherStudentsPage() {
                 />
               </label>
               <div className="flex items-end">
-                <button type="submit" disabled={creating} className="kid-btn-primary w-full !px-5 !py-3 !text-sm sm:w-auto">
+                <Button type="submit" disabled={creating} variant="primary" size="sm" fullWidth className="sm:w-auto">
                   {creating ? "Creating..." : "Create student"}
-                </button>
+                </Button>
               </div>
             </form>
           </section>
@@ -267,20 +268,17 @@ export default function TeacherStudentsPage() {
                       </div>
                     </div>
                     <div className="flex shrink-0 flex-wrap gap-2">
-                      <button
-                        type="button"
-                        onClick={() => openEdit(student)}
-                        className="kid-btn-secondary !px-4 !py-2 !text-sm"
-                      >
+                      <Button type="button" onClick={() => openEdit(student)} variant="secondary" size="sm">
                         Edit
-                      </button>
-                      <button
+                      </Button>
+                      <Button
                         type="button"
                         onClick={() => toggleActive(student.id, student.active)}
-                        className="kid-btn-secondary !px-4 !py-2 !text-sm"
+                        variant="secondary"
+                        size="sm"
                       >
                         {student.active ? "Disable" : "Enable"}
-                      </button>
+                      </Button>
                       <button
                         type="button"
                         disabled={deletingId === student.id}
@@ -351,20 +349,12 @@ export default function TeacherStudentsPage() {
                   </label>
 
                   <div className="flex flex-wrap gap-3 pt-2">
-                    <button
-                      type="button"
-                      onClick={() => setEditing(null)}
-                      className="kid-btn-secondary !px-4 !py-2 !text-sm"
-                    >
+                    <Button type="button" onClick={() => setEditing(null)} variant="secondary" size="sm">
                       Cancel
-                    </button>
-                    <button
-                      type="submit"
-                      disabled={savingEdit}
-                      className="kid-btn-primary !px-4 !py-2 !text-sm"
-                    >
+                    </Button>
+                    <Button type="submit" disabled={savingEdit} variant="primary" size="sm">
                       {savingEdit ? "Saving…" : "Save changes"}
-                    </button>
+                    </Button>
                   </div>
                 </form>
               </div>

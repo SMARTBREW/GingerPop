@@ -5,6 +5,7 @@ import Link from "next/link";
 import { optimizeMediaUrl } from "@/lib/media-url";
 import { PlayerImage, PlayerVideo } from "@/components/media/PlayerMedia";
 import { BrandName } from "@/components/BrandName";
+import { ThemeToggle } from "@/components/ui/ThemeToggle";
 
 /* ─── Types ─────────────────────────────────────────────────────────────── */
 
@@ -1937,7 +1938,7 @@ export function MascotQuizPlayer({
 
   if (remoteLoading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#fff8f0] game-font text-lg font-bold text-[#6b5b8a]">
+      <div className="mascot-loading flex min-h-screen items-center justify-center game-font text-lg font-bold">
         Loading your quest…
       </div>
     );
@@ -1945,7 +1946,7 @@ export function MascotQuizPlayer({
 
   if (!lesson) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#fff8f0] game-font text-lg font-bold text-[#6b5b8a]">
+      <div className="mascot-loading flex min-h-screen items-center justify-center game-font text-lg font-bold">
         {remoteError || "Lesson not found"}
       </div>
     );
@@ -2083,6 +2084,7 @@ export function MascotQuizPlayer({
           </div>
 
           <div className="mascot-header-stats">
+            <ThemeToggle />
             <div className="mascot-stat-pill mascot-stat-red">
               <span>🔥</span>
               <span>{lives}</span>

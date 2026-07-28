@@ -6,6 +6,7 @@ import { KidZone } from "@/components/layout/KidZone";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { MascotQuizPlayer, type InvitePlayLesson } from "@/components/MascotQuizPlayer";
+import { Button } from "@/components/ui/Button";
 
 interface TopicNode {
   id: string;
@@ -170,19 +171,19 @@ export function InvitePlayLearner({
 
       <SiteHeader
         actions={
-          <span className="kid-pill border border-[#fed7aa] bg-[#fff7ed] text-[#c2410c]">
+          <span className="kid-pill status-pill status-pill--warning">
             ⭐ {liveScore}/{liveMaxScore}
           </span>
         }
       />
 
       <main className="page-shell relative flex-1 py-8 sm:py-12">
-        <p className="kid-pill mb-3 border-2 border-[#fcd34d] bg-[#fef9c3] text-[#92400e]">
+        <p className="kid-pill status-pill status-pill--warning mb-3">
           {isCompleted ? "🏆 Quest complete — review or try again" : "📖 Your invited quest"}
         </p>
 
         {isCompleted && level === "topics" && (
-          <div className="kid-card mb-8 border-2 border-[#86efac] bg-[#f0fdf4] p-5 sm:p-6">
+          <div className="theme-panel theme-panel--success kid-card mb-8 p-5 sm:p-6">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div>
                 <h2 className="game-font text-2xl font-bold text-[#065f46]">Quest complete!</h2>
@@ -201,45 +202,45 @@ export function InvitePlayLearner({
               </p>
             </div>
             <div className="mt-5 flex flex-wrap gap-3">
-              <button
+              <Button
                 type="button"
                 disabled={resetting}
                 onClick={() => void handleReset("try_again")}
-                className="kid-btn-primary !px-5 !py-2.5 !text-sm"
+                variant="primary"
+                size="sm"
               >
                 {resetting ? "Starting…" : "Try again →"}
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
                 disabled={resetting}
                 onClick={() => void handleReset("reset")}
-                className="kid-btn-secondary !px-5 !py-2.5 !text-sm"
+                variant="secondary"
+                size="sm"
               >
                 Reset progress
-              </button>
-              <Link
-                href="/student/dashboard"
-                className="kid-btn-secondary !px-5 !py-2.5 !text-sm"
-              >
+              </Button>
+              <Button href="/student/dashboard" variant="secondary" size="sm">
                 Student dashboard →
-              </Link>
+              </Button>
             </div>
           </div>
         )}
 
         {!isCompleted && hasProgress && level === "topics" && (
-          <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-[#e9d5ff] bg-[#faf5ff]/80 px-4 py-3">
+          <div className="theme-panel theme-panel--accent mb-6 flex flex-wrap items-center justify-between gap-3 px-4 py-3">
             <p className="text-sm font-semibold text-[var(--kid-muted)]">
               Progress saved. You can wipe it and start over anytime.
             </p>
-            <button
+            <Button
               type="button"
               disabled={resetting}
               onClick={() => void handleReset("reset")}
-              className="kid-btn-secondary !px-4 !py-2 !text-sm"
+              variant="secondary"
+              size="sm"
             >
               {resetting ? "Resetting…" : "Reset progress"}
-            </button>
+            </Button>
           </div>
         )}
 
@@ -273,13 +274,16 @@ export function InvitePlayLearner({
                     setTopicId(t.id);
                     setLevel("lessons");
                   }}
-                  className="kid-card p-5 text-left transition-transform hover:-translate-y-1"
-                  style={{ background: color }}
+                  className="subject-color-card kid-card p-5 text-left transition-transform hover:-translate-y-1"
+                  style={{
+                    ["--subject-card-bg" as string]: color ?? "#fff7ed",
+                    ["--subject-accent" as string]: accent ?? "#ea580c",
+                  }}
                 >
                   <div className="flex items-start gap-3">
                     <span className="text-3xl">{t.emoji}</span>
                     <div>
-                      <h2 className="game-font text-xl font-bold" style={{ color: accent }}>
+                      <h2 className="subject-color-card__title game-font text-xl font-bold">
                         {t.title}
                       </h2>
                       {t.description && (
@@ -287,7 +291,7 @@ export function InvitePlayLearner({
                           {t.description}
                         </p>
                       )}
-                      <p className="mt-3 text-sm font-extrabold" style={{ color: accent }}>
+                      <p className="subject-color-card__link mt-3 text-sm font-extrabold">
                         {t.subtopics.length} lesson{t.subtopics.length === 1 ? "" : "s"} →
                       </p>
                     </div>
@@ -349,13 +353,9 @@ export function InvitePlayLearner({
               })}
             </div>
 
-            <button
-              type="button"
-              onClick={() => setLevel("topics")}
-              className="kid-btn-secondary mt-8 !px-5 !py-2.5 !text-sm"
-            >
+            <Button type="button" onClick={() => setLevel("topics")} variant="secondary" size="sm" className="mt-8">
               ← Back
-            </button>
+            </Button>
           </>
         )}
       </main>

@@ -12,6 +12,7 @@ import {
 import { MediaUploader } from "@/components/media/MediaUploader";
 import { FieldHint } from "@/components/admin/FieldHint";
 import { SubjectWizardChrome, WizardStepFooter } from "@/components/admin/SubjectWizardChrome";
+import { Button } from "@/components/ui/Button";
 import { getLessonQuestions, isQuizOnlyCourse } from "@/lib/course-rules";
 import { CONTENT_WORD_LIMITS, isOverWordLimit, wordCountLabel } from "@/lib/content-limits";
 import { optimizeMediaUrl } from "@/lib/media-url";
@@ -118,8 +119,7 @@ function Editable({
   rows?: number;
   style?: React.CSSProperties;
 }) {
-  const shared =
-    "w-full bg-white outline-none placeholder:opacity-50 focus:ring-2 focus:ring-[#fdba74] rounded-xl border-2 border-[#e9d5ff] px-3 py-2";
+  const shared = "theme-input theme-input--sm focus:ring-2 focus:ring-[var(--primary-muted)]";
   if (multiline) {
     return (
       <textarea
@@ -273,7 +273,7 @@ function QuizCardEditor({
             />
           </FieldHint>
 
-          <div className="mt-3 rounded-2xl border-2 border-[#e9d5ff] bg-[#faf5ff] p-3">
+          <div className="theme-panel theme-panel--accent mt-3 rounded-2xl p-3">
             <label className="flex cursor-pointer items-center justify-between gap-3">
               <span>
                 <span className="block text-sm font-bold text-[var(--kid-text)]">Question timer</span>
@@ -401,7 +401,7 @@ function QuizCardEditor({
                 value={q.hint ?? ""}
                 onChange={(hint) => onChange({ ...q, hint })}
                 placeholder="89 is bigger than 64!"
-                className="rounded-xl border-2 border-[#fde68a] bg-[#fffbeb] px-3 py-2 text-sm font-semibold"
+                className="theme-panel theme-panel--hint rounded-xl px-3 py-2 text-sm font-semibold"
               />
             </FieldHint>
             <FieldHint label="Correct answer message" example="Correct! 64 < 89" value={q.explanation ?? ""} wordLimit={L.explanation}>
@@ -409,13 +409,13 @@ function QuizCardEditor({
                 value={q.explanation ?? ""}
                 onChange={(explanation) => onChange({ ...q, explanation })}
                 placeholder="Correct! 64 < 89"
-                className="rounded-xl border-2 border-[#bbf7d0] bg-[#f0fdf4] px-3 py-2 text-sm font-semibold"
+                className="theme-panel theme-panel--success rounded-xl px-3 py-2 text-sm font-semibold"
               />
               <Editable
                 value={q.wrongExplanation ?? ""}
                 onChange={(wrongExplanation) => onChange({ ...q, wrongExplanation })}
                 placeholder="Oops — try again"
-                className="mt-2 rounded-xl border-2 border-[#fecaca] bg-[#fef2f2] px-3 py-2 text-sm font-semibold"
+                className="theme-panel theme-panel--danger mt-2 rounded-xl px-3 py-2 text-sm font-semibold"
               />
               <span
                 className={`mt-1 block text-[0.65rem] font-bold sm:text-xs ${
@@ -499,7 +499,7 @@ function PlayLayoutEditor({
             />
           </FieldHint>
 
-          <div className="mt-2 flex min-h-[160px] w-full flex-1 items-center justify-center overflow-hidden rounded-xl border-2 border-dashed border-[#fdba74] bg-[#fff7ed]/50 p-2 sm:mt-3 sm:min-h-[200px] sm:rounded-2xl sm:p-3">
+          <div className="theme-panel theme-panel--dashed mt-2 flex min-h-[160px] w-full flex-1 items-center justify-center overflow-hidden p-2 sm:mt-3 sm:min-h-[200px] sm:rounded-2xl sm:p-3">
             {page.videoUrl && (
               <video
                 src={optimizeMediaUrl(page.videoUrl, "video")}
@@ -546,7 +546,7 @@ function PlayLayoutEditor({
             />
           </FieldHint>
 
-          <div className="mb-3 mt-2 flex gap-2 rounded-xl border-2 border-[#bbf7d0] bg-[#f0fdf4]/70 p-2 sm:mb-4 sm:mt-3 sm:gap-3 sm:rounded-2xl sm:p-3">
+          <div className="theme-panel theme-panel--success mb-3 mt-2 flex gap-2 p-2 sm:mb-4 sm:mt-3 sm:gap-3 sm:rounded-2xl sm:p-3">
             <span className="text-2xl sm:text-3xl" aria-hidden>
               🐸
             </span>
@@ -601,7 +601,7 @@ function PlayLayoutEditor({
             />
           </FieldHint>
 
-          <div className="mt-3 rounded-xl border-2 border-[#86efac] bg-[#ecfdf5] p-2 sm:mt-4 sm:rounded-2xl sm:p-3">
+          <div className="theme-panel theme-panel--success mt-3 rounded-xl p-2 sm:mt-4 sm:rounded-2xl sm:p-3">
             <FieldHint
               label="Audio player"
               hint="Plays under the explanation on the right — can be used with image or video"
@@ -631,14 +631,15 @@ function PlayLayoutEditor({
 
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2 sm:mt-4">
             <div className="flex flex-wrap gap-2">
-              <button
+              <Button
                 type="button"
                 disabled={pageIndex <= 0}
                 onClick={() => onPageIndex(pageIndex - 1)}
-                className="kid-btn-secondary !min-h-[44px] !px-3 !py-2 !text-xs disabled:opacity-40 sm:!px-4 sm:!text-sm"
+                variant="secondary"
+                size="sm"
               >
                 ← Back
-              </button>
+              </Button>
               {pages.length > 1 && (
                 <button
                   type="button"
@@ -655,15 +656,11 @@ function PlayLayoutEditor({
             </div>
             <div className="flex flex-wrap gap-2">
               {pageIndex < pages.length - 1 ? (
-                <button
-                  type="button"
-                  onClick={() => onPageIndex(pageIndex + 1)}
-                  className="kid-btn-primary !min-h-[44px] !px-3 !py-2 !text-xs sm:!px-4 sm:!text-sm"
-                >
+                <Button type="button" onClick={() => onPageIndex(pageIndex + 1)} variant="primary" size="sm">
                   Next →
-                </button>
+                </Button>
               ) : (
-                <button
+                <Button
                   type="button"
                   onClick={() => {
                     onLessonChange({
@@ -675,10 +672,11 @@ function PlayLayoutEditor({
                     });
                     onPageIndex(pages.length);
                   }}
-                  className="kid-btn-secondary !min-h-[44px] !px-3 !py-2 !text-xs sm:!px-4 sm:!text-sm"
+                  variant="secondary"
+                  size="sm"
                 >
                   + Lesson page
-                </button>
+                </Button>
               )}
             </div>
           </div>
@@ -792,9 +790,9 @@ export function StandaloneQuizEditor({
               {standaloneQuestions.length} standalone question
               {standaloneQuestions.length === 1 ? "" : "s"}
             </p>
-            <button type="button" onClick={addQuestion} className="kid-btn-primary !px-4 !py-2 !text-sm">
+            <Button type="button" onClick={addQuestion} variant="primary" size="sm">
               + Add quiz question
-            </button>
+            </Button>
           </div>
 
           {standaloneQuestions.length === 0 ? (
@@ -1216,13 +1214,9 @@ export function SubjectContentEditor({
     return (
       <div className="kid-card py-6 text-center sm:py-8">
         <p className="text-sm font-semibold text-[var(--kid-muted)] sm:text-base">Pick a lesson to edit.</p>
-        <button
-          type="button"
-          className="kid-btn-secondary mt-4 !min-h-[44px] !px-4 !py-2 !text-sm sm:!text-base"
-          onClick={() => setView("topics")}
-        >
+        <Button type="button" variant="secondary" className="mt-4" onClick={() => setView("topics")}>
           ← Back to chapters
-        </button>
+        </Button>
       </div>
     );
   }
@@ -1303,9 +1297,10 @@ export function SubjectContentEditor({
             <p className="text-sm font-semibold text-[var(--kid-muted)]">
               {lessonQuestions.length} question{lessonQuestions.length === 1 ? "" : "s"} for this lesson
             </p>
-            <button
+            <Button
               type="button"
-              className="kid-btn-primary !px-4 !py-2 !text-sm"
+              variant="primary"
+              size="sm"
               onClick={() => {
                 const next: QuestionRow = {
                   ...EMPTY_QUIZ_QUESTION,
@@ -1320,7 +1315,7 @@ export function SubjectContentEditor({
               }}
             >
               + Add question
-            </button>
+            </Button>
           </div>
 
           {lessonQuestions.length === 0 ? (

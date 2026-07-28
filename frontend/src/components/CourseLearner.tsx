@@ -10,6 +10,7 @@ import { RichTextContent } from "@/components/editor/RichTextContent";
 import { KidZone } from "@/components/layout/KidZone";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { SiteHeader } from "@/components/layout/SiteHeader";
+import { Button } from "@/components/ui/Button";
 
 type LearnerMode = "lesson" | "lesson_quiz" | "quiz_only" | "completed";
 
@@ -193,12 +194,9 @@ export function CourseLearner({
             <p className="mt-3 text-base text-[var(--kid-muted)]">
               You collected {percentage}% of all the stars!
             </p>
-            <Link
-              href="/student/dashboard"
-              className="kid-btn-primary mt-8 inline-flex !px-5 !py-2.5 !text-sm"
-            >
+            <Button href="/student/dashboard" variant="primary" size="sm" className="mt-8">
               Student dashboard →
-            </Link>
+            </Button>
           </div>
         </main>
       </KidZone>
@@ -360,34 +358,37 @@ export function CourseLearner({
                 <LessonViewer lesson={currentLesson} />
 
                 <div className="mt-8 flex flex-wrap items-center justify-between gap-4 border-t-2 border-[#ede9fe] pt-6">
-                  <button
+                  <Button
                     type="button"
-                    className="kid-btn-secondary !px-4 !py-2 !text-sm disabled:opacity-40"
+                    variant="secondary"
+                    size="sm"
                     disabled={currentLessonIdx === 0}
                     onClick={() => setCurrentLessonIdx((i) => i - 1)}
                   >
                     ← Back
-                  </button>
+                  </Button>
 
                   <div className="flex gap-3">
                     {!isContentDone && !isLessonFullyDone && (
-                      <button
+                      <Button
                         type="button"
-                        className="kid-btn-primary !px-5 !py-2 !text-sm disabled:opacity-60"
+                        variant="primary"
+                        size="sm"
                         onClick={handleCompleteLesson}
                         disabled={marking}
                       >
                         {marking ? "Saving..." : "Finish level → Quiz!"}
-                      </button>
+                      </Button>
                     )}
                     {isContentDone && !isLessonFullyDone && (
-                      <button
+                      <Button
                         type="button"
-                        className="kid-btn-primary !px-5 !py-2 !text-sm"
+                        variant="primary"
+                        size="sm"
                         onClick={() => setMode("lesson_quiz")}
                       >
                         Start boss quiz!
-                      </button>
+                      </Button>
                     )}
                   </div>
                 </div>
