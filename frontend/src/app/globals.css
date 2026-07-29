@@ -1285,6 +1285,16 @@
   opacity: 0.12;
 }
 
+/* Hero Vanta birds overlay */
+[data-theme="dark"] .lnd-hero-section::after {
+  background: linear-gradient(
+    180deg,
+    rgba(11, 16, 32, 0.35) 0%,
+    rgba(11, 16, 32, 0.08) 45%,
+    rgba(11, 16, 32, 0.3) 100%
+  );
+}
+
 /* Page decorative blobs */
 .lnd-page-blob--yellow {
   background: #ffe566;
@@ -1343,92 +1353,6 @@
 [data-theme="dark"] .lnd-hero-headline__learn {
   color: #ffffff !important;
   -webkit-text-fill-color: #ffffff;
-}
-
-/* Landing hero Tetris panel */
-.lnd-hero-tetris {
-  position: relative;
-  width: 100%;
-  max-width: 340px;
-  border-radius: 1.5rem;
-  border: 2.5px solid rgba(167, 139, 250, 0.35);
-  overflow: hidden;
-  background: rgba(255, 255, 255, 0.55);
-  box-shadow:
-    0 12px 40px rgba(167, 139, 250, 0.18),
-    0 4px 0 rgba(167, 139, 250, 0.25);
-}
-
-[data-theme="dark"] .lnd-hero-tetris {
-  border-color: rgba(255, 255, 255, 0.1);
-  background: rgba(255, 255, 255, 0.03);
-  box-shadow:
-    0 16px 48px rgba(0, 0, 0, 0.45),
-    0 0 0 1px rgba(255, 255, 255, 0.04);
-}
-
-.lnd-hero-tetris--desktop {
-  height: 340px;
-}
-
-.lnd-hero-tetris--mobile {
-  height: 220px;
-  max-width: min(100%, 320px);
-}
-
-.lnd-hero-tetris__score,
-.lnd-hero-tetris__lives {
-  position: absolute;
-  z-index: 2;
-  pointer-events: none;
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
-  padding: 0.45rem 0.85rem;
-  border-radius: 999px;
-  font-size: 0.85rem;
-  font-weight: 800;
-  white-space: nowrap;
-}
-
-.lnd-hero-tetris__score {
-  bottom: 0.75rem;
-  right: 0.75rem;
-  background: #fffbeb;
-  border: 2px solid #fcd34d;
-  color: #92400e;
-  box-shadow: 0 4px 0 #fcd34d;
-  animation: lnd-float 5s ease-in-out 1s infinite;
-}
-
-.lnd-hero-tetris__lives {
-  top: 0.75rem;
-  left: 0.75rem;
-  background: #fff1f0;
-  border: 2px solid #fca5a5;
-  color: #dc2626;
-  box-shadow: 0 4px 0 #fca5a5;
-  animation: lnd-float-alt 4s ease-in-out 0.5s infinite;
-}
-
-[data-theme="dark"] .lnd-hero-tetris__score {
-  background: rgba(251, 191, 36, 0.12);
-  border-color: rgba(251, 191, 36, 0.45);
-  color: #fde68a;
-  box-shadow: 0 4px 0 rgba(251, 191, 36, 0.25);
-}
-
-[data-theme="dark"] .lnd-hero-tetris__lives {
-  background: rgba(248, 113, 113, 0.12);
-  border-color: rgba(248, 113, 113, 0.45);
-  color: #fca5a5;
-  box-shadow: 0 4px 0 rgba(248, 113, 113, 0.25);
-}
-
-.lnd-hero-tetris--mobile .lnd-hero-tetris__score,
-.lnd-hero-tetris--mobile .lnd-hero-tetris__lives {
-  font-size: 0.75rem;
-  padding: 0.35rem 0.65rem;
 }
 
 @theme inline {

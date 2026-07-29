@@ -1,7 +1,7 @@
 import { BrandName } from "@/components/BrandName";
 import { LandingGlobeCta } from "@/components/landing/LandingGlobeCta";
 import { LandingHeroHeadline } from "@/components/landing/LandingHeroHeadline";
-import { LandingHeroTetris } from "@/components/landing/LandingHeroTetris";
+import { LandingHeroVantaBirds } from "@/components/landing/LandingHeroVantaBirds";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { Button } from "@/components/ui/Button";
@@ -180,21 +180,55 @@ export default function HomePage() {
         }
         .site-header-play-btn:hover { transform: translateY(-3px); }
         .site-header-play-btn:active { transform: translateY(2px); }
+        .lnd-hero-section {
+          position: relative;
+          width: 100%;
+          min-height: clamp(440px, 78vh, 860px);
+          overflow: hidden;
+          isolation: isolate;
+        }
+        .lnd-hero-vanta {
+          position: absolute;
+          inset: 0;
+          z-index: 0;
+          width: 100%;
+          height: 100%;
+          pointer-events: auto;
+        }
+        .lnd-hero-section::after {
+          content: "";
+          position: absolute;
+          inset: 0;
+          z-index: 1;
+          pointer-events: none;
+          background: linear-gradient(
+            180deg,
+            rgba(254, 243, 232, 0.15) 0%,
+            rgba(254, 243, 232, 0.02) 45%,
+            rgba(254, 243, 232, 0.12) 100%
+          );
+        }
         .lnd-hero {
           position: relative;
-          z-index: 1;
+          z-index: 2;
+          width: 100%;
+          min-height: inherit;
           max-width: 1100px;
           margin: 0 auto;
           padding: 5.5rem 1.75rem 4rem;
           display: flex;
           align-items: center;
-          gap: 4.5rem;
-          flex-wrap: wrap;
-          justify-content: space-between;
+          justify-content: center;
+          pointer-events: none;
         }
         .lnd-hero-copy {
           flex: 1 1 360px;
-          max-width: 500px;
+          max-width: 560px;
+          pointer-events: none;
+        }
+        .lnd-hero-copy a,
+        .lnd-hero-copy button {
+          pointer-events: auto;
         }
         .lnd-hero-headline-wrap {
           position: relative;
@@ -236,19 +270,6 @@ export default function HomePage() {
           filter: drop-shadow(0 2px 14px rgba(255, 255, 255, 0.95))
             drop-shadow(0 1px 0 rgba(255, 255, 255, 0.85));
         }
-        .lnd-hero-mascot--desktop {
-          flex: 0 1 340px;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          position: relative;
-          min-height: 340px;
-          margin-left: auto;
-          margin-right: auto;
-        }
-        .lnd-hero-mascot--mobile {
-          display: none;
-        }
         .lnd-page-blobs {
           position: absolute;
           inset: 0;
@@ -266,6 +287,12 @@ export default function HomePage() {
         @media (min-width: 900px) {
           .lnd-hero-blobs {
             display: none;
+          }
+          .lnd-hero {
+            justify-content: flex-start;
+          }
+          .lnd-hero-copy {
+            max-width: 520px;
           }
           .lnd-hero-headline-wrap {
             margin-bottom: 0;
@@ -320,36 +347,11 @@ export default function HomePage() {
             flex-direction: column;
             align-items: center;
           }
-          .lnd-hero-blob--yellow {
-            left: 12%;
-            top: 32%;
-          }
-          .lnd-hero-blob--purple {
-            left: 48%;
-            top: 8%;
-          }
-          .lnd-hero-mascot--desktop {
-            display: none;
-          }
-          .lnd-hero-mascot--mobile {
-            position: relative;
-            z-index: 1;
-            margin: 0 auto;
-            display: flex;
-            flex: 0 0 auto;
-            align-items: center;
-            justify-content: center;
-            width: min(100%, 340px);
-            min-height: 240px;
-          }
         }
         @media (max-width: 640px) {
           .lnd-hero {
             padding: 3rem 1rem 2.5rem;
             gap: 1.75rem;
-          }
-          .lnd-hero-mascot--mobile {
-            min-height: 220px;
           }
         }
         .lnd-steps-grid {
@@ -409,14 +411,11 @@ export default function HomePage() {
       <SiteHeader />
 
       {/* ── HERO ── */}
-      <section className="lnd-hero">
-        {/* Left: text */}
+      <section className="lnd-hero-section">
+        <LandingHeroVantaBirds />
+        <div className="lnd-hero">
         <div className="lnd-hero-copy">
           <div className="lnd-hero-headline-wrap">
-            <div className="lnd-hero-blobs" aria-hidden>
-              <div className="lnd-hero-blob lnd-hero-blob--yellow" />
-              <div className="lnd-hero-blob lnd-hero-blob--purple" />
-            </div>
             <div className="lnd-hero-headline-content">
               <div className="inline-flex items-center gap-2 whitespace-nowrap rounded-full border-2 border-[#fcd34d] bg-gradient-to-r from-[#fffbeb] to-[#fde68a] px-3 py-2 text-[0.65rem] font-extrabold uppercase tracking-wider text-[#92400e] sm:gap-2 sm:px-4 sm:text-xs md:text-sm"
                 style={{ animation: "lnd-badge-glow 2.5s ease-in-out infinite", marginBottom: "1.75rem" }}
@@ -445,15 +444,6 @@ export default function HomePage() {
             </p>
           </div>
         </div>
-
-        {/* Desktop hero visual — self-playing Tetris */}
-        <div className="lnd-hero-mascot--desktop">
-          <LandingHeroTetris variant="desktop" />
-        </div>
-
-        {/* Mobile hero visual */}
-        <div className="lnd-hero-mascot--mobile">
-          <LandingHeroTetris variant="mobile" />
         </div>
       </section>
 
