@@ -1326,6 +1326,25 @@
   opacity: 0.08;
 }
 
+/* Globe CTA — beat global dark heading overrides */
+[data-theme="dark"] .lnd-globe-cta h2 {
+  color: #ffffff !important;
+}
+
+[data-theme="dark"] .lnd-globe-cta p {
+  color: #a3a3a3 !important;
+}
+
+.lnd-hero-headline__learn {
+  color: #111827;
+  -webkit-text-fill-color: #111827;
+}
+
+[data-theme="dark"] .lnd-hero-headline__learn {
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff;
+}
+
 /* Landing hero Tetris panel */
 .lnd-hero-tetris {
   position: relative;

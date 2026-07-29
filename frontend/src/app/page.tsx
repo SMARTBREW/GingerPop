@@ -1,4 +1,6 @@
 import { BrandName } from "@/components/BrandName";
+import { LandingGlobeCta } from "@/components/landing/LandingGlobeCta";
+import { LandingHeroHeadline } from "@/components/landing/LandingHeroHeadline";
 import { LandingHeroTetris } from "@/components/landing/LandingHeroTetris";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { SiteHeader } from "@/components/layout/SiteHeader";
@@ -76,47 +78,6 @@ function LandingMascotSvg({
         <ellipse cx="64" cy="55" rx="7" ry="5" fill="#4ade80" transform="rotate(20 64 55)" />
         {/* Belly */}
         <ellipse cx="40" cy="52" rx="14" ry="10" fill="#86efac" opacity="0.7" />
-      </svg>
-    </div>
-  );
-}
-
-function StarMascotSvg({ size = 80, noFloat = false }: { size?: number; noFloat?: boolean }) {
-  return (
-    <div style={{ width: size, height: size, display: "inline-block", animation: noFloat ? undefined : "lnd-float-alt 4s ease-in-out infinite" }}>
-      <svg viewBox="0 0 80 80" fill="none" xmlns="http://www.w3.org/2000/svg" style={{ width: "100%", height: "100%" }}>
-        <polygon points="40,5 49,28 74,28 54,43 61,68 40,53 19,68 26,43 6,28 31,28" fill="#fbbf24" />
-        <polygon points="40,10 47,28 68,28 52,41 58,62 40,49 22,62 28,41 12,28 33,28" fill="#fde68a" opacity="0.6" />
-        <circle cx="33" cy="31" r="5" fill="white" />
-        <circle cx="47" cy="31" r="5" fill="white" />
-        <circle cx="34" cy="32" r="2.5" fill="#1a1a2e" />
-        <circle cx="48" cy="32" r="2.5" fill="#1a1a2e" />
-        <circle cx="35" cy="31" r="1" fill="white" />
-        <circle cx="49" cy="31" r="1" fill="white" />
-        <path d="M 33 39 Q 40 45 47 39" stroke="#d97706" strokeWidth="2" strokeLinecap="round" fill="none" />
-        <circle cx="27" cy="36" r="3" fill="#f9a8d4" opacity="0.6" />
-        <circle cx="53" cy="36" r="3" fill="#f9a8d4" opacity="0.6" />
-      </svg>
-    </div>
-  );
-}
-
-function RocketMascotSvg({ size = 80, noFloat = false }: { size?: number; noFloat?: boolean }) {
-  return (
-    <div style={{ width: size, height: size, display: "inline-block", animation: noFloat ? undefined : "lnd-rocket 5s ease-in-out infinite" }}>
-      <svg viewBox="0 0 80 80" fill="none" xmlns="http://www.w3.org/2000/svg" style={{ width: "100%", height: "100%" }}>
-        <ellipse cx="40" cy="38" rx="14" ry="26" fill="#a78bfa" />
-        <circle cx="40" cy="33" r="8" fill="#e0f2fe" />
-        <circle cx="40" cy="33" r="5" fill="#38bdf8" />
-        <circle cx="38" cy="32" r="1.5" fill="white" />
-        <circle cx="42" cy="32" r="1.5" fill="white" />
-        <path d="M 37 35 Q 40 38 43 35" stroke="white" strokeWidth="1.5" strokeLinecap="round" fill="none" />
-        <path d="M 26 56 L 34 44 L 34 60 Z" fill="#818cf8" />
-        <path d="M 54 56 L 46 44 L 46 60 Z" fill="#818cf8" />
-        <path d="M 26 13 Q 40 -2 54 13 Z" fill="#c084fc" />
-        <ellipse cx="40" cy="66" rx="8" ry="5" fill="#fbbf24" />
-        <ellipse cx="40" cy="70" rx="5" ry="4" fill="#f97316" />
-        <ellipse cx="40" cy="73" rx="3" ry="3" fill="#ef4444" />
       </svg>
     </div>
   );
@@ -309,7 +270,8 @@ export default function HomePage() {
           .lnd-hero-headline-wrap {
             margin-bottom: 0;
           }
-          .lnd-hero-headline-content h1 {
+          .lnd-hero-headline-content h1,
+          .lnd-hero-headline-content .lnd-hero-headline {
             font-family: "Fredoka", system-ui, sans-serif;
             font-size: clamp(2.5rem, 5.5vw, 4rem);
             font-weight: 700;
@@ -410,7 +372,8 @@ export default function HomePage() {
         .lnd-section-steps {
           max-width: 1100px;
           margin: 0 auto;
-          padding: 4rem 1.75rem 5rem;
+          padding: 4rem 1.75rem 6rem;
+          width: 100%;
         }
         @media (max-width: 640px) {
           .lnd-section-steps {
@@ -418,13 +381,11 @@ export default function HomePage() {
           }
         }
         .lnd-section-cta {
-          max-width: 1100px;
-          margin: 0 auto;
-          padding: 0 1.75rem 6rem;
+          margin-top: 3rem;
         }
-        @media (max-width: 640px) {
+        @media (min-width: 640px) {
           .lnd-section-cta {
-            padding: 0 1rem 3rem;
+            margin-top: 3.5rem;
           }
         }
       `}</style>
@@ -465,18 +426,13 @@ export default function HomePage() {
                 <span className="sm:hidden">For kids</span>
               </div>
 
-              <h1 className="game-font mb-0 whitespace-nowrap text-3xl font-bold leading-tight tracking-tight text-gray-900 sm:text-4xl md:text-5xl lg:text-6xl">
-                <span className="block sm:inline">Learn. </span>
-                <span className="bg-gradient-to-r from-[#f97316] to-[#fb923c] bg-clip-text text-transparent">Play.</span>
-                <br />
-                <span className="bg-gradient-to-r from-[#a78bfa] to-[#ec4899] bg-clip-text text-transparent">Level Up! 🚀</span>
-              </h1>
+              <LandingHeroHeadline />
             </div>
           </div>
 
           <p className="lnd-hero-lead mb-8 max-w-md text-sm leading-relaxed text-gray-600 sm:mb-9 sm:text-base md:text-lg min-[900px]:text-[1.125rem] min-[900px]:leading-[1.7] min-[900px]:text-[#4b5563]">
             <strong><BrandName /></strong> turns boring quizzes into{" "}
-            <span className="font-bold text-purple-600">epic mini games</span>. Open the link from your email and start your quest — no sign-up needed!
+            <span className="font-bold text-purple-600">epic mini games</span>. Open the link from your email and start your quest!
           </p>
 
           <div className="lnd-hero-actions flex flex-wrap items-center gap-4 sm:gap-5">
@@ -552,37 +508,9 @@ export default function HomePage() {
             </article>
           ))}
         </div>
-      </section>
 
-      {/* ── CTA SECTION ── */}
-      <section className="lnd-section-cta">
-        <div className="relative overflow-hidden rounded-[2rem] border-[3.5px] border-[#c4b5fd] bg-gradient-to-br from-[#faf5ff] via-[#ede9fe] to-[#fce7f3] px-4 py-10 text-center shadow-[0_10px_0_#a78bfa,0_20px_40px_rgba(167,139,250,0.2)] sm:px-6 sm:py-12 md:px-8 md:py-14">
-          <div className="pointer-events-none absolute left-4 top-3 opacity-55 sm:left-6">
-            <StarMascotSvg size={40} />
-          </div>
-          <div className="pointer-events-none absolute bottom-3 right-4 opacity-55 sm:right-6">
-            <RocketMascotSvg size={40} />
-          </div>
-
-          <div className="mb-4 sm:mb-5">
-            <LandingMascotSvg size={80} expression="excited" floatDelay="0s" />
-          </div>
-
-          <h2 className="game-font mb-3 whitespace-nowrap text-2xl font-bold tracking-tight text-gray-900 sm:mb-4 sm:text-3xl md:text-4xl">
-            Ready to play? 🎯
-          </h2>
-          <p className="mx-auto mb-8 max-w-md whitespace-normal text-sm leading-relaxed text-gray-600 sm:mb-9 sm:text-base md:text-lg">
-            Check your inbox for your quest link, or try a practice round first and meet your quiz buddy!
-          </p>
-          <div className="flex flex-wrap justify-center gap-4 sm:gap-5">
-            <Button href="/subjects" variant="primary" size="lg">
-              🎮 <span className="hidden sm:inline">Start Practice Quest</span>
-              <span className="sm:hidden">Practice Quest</span>
-            </Button>
-            <Button href="/login" variant="secondary" size="lg">
-              🔐 Sign in
-            </Button>
-          </div>
+        <div className="lnd-section-cta">
+          <LandingGlobeCta />
         </div>
       </section>
 

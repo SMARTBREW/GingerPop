@@ -37,7 +37,6 @@ export function LandingHeroTetris({
         dropSpeed={2}
       />
 
-      <div className="lnd-hero-tetris__score">⭐ 240 pts</div>
       <div className="lnd-hero-tetris__lives">🔥 7 lives</div>
     </div>
   );

@@ -208,6 +208,43 @@
   color: var(--text-secondary);
 }
 
+/* Quiz completion screen — beat global dark h2/p overrides */
+[data-theme="dark"] .mascot-shell .mascot-quiz-complete {
+  background: linear-gradient(145deg, #0f1a14 0%, #0a1410 100%);
+  border-color: color-mix(in srgb, var(--success) 55%, transparent);
+  box-shadow: 0 6px 0 color-mix(in srgb, var(--success) 40%, transparent);
+}
+
+[data-theme="dark"] .mascot-shell .mascot-quiz-complete__title {
+  color: #6ee7b7 !important;
+}
+
+[data-theme="dark"] .mascot-shell .mascot-quiz-complete__subtitle,
+[data-theme="dark"] .mascot-shell .mascot-quiz-complete__legend {
+  color: #34d399 !important;
+}
+
+[data-theme="dark"] .mascot-shell .mascot-quiz-complete__stat {
+  background: var(--surface-raised);
+}
+
+[data-theme="dark"] .mascot-shell .mascot-quiz-complete__stat-label,
+[data-theme="dark"] .mascot-shell .mascot-quiz-complete__stat-denom {
+  color: var(--text-secondary) !important;
+}
+
+[data-theme="dark"] .mascot-shell .mascot-quiz-complete__stat-value--score {
+  color: #6ee7b7 !important;
+}
+
+[data-theme="dark"] .mascot-shell .mascot-quiz-complete__stat-value--correct {
+  color: #fcd34d !important;
+}
+
+[data-theme="dark"] .mascot-shell .mascot-quiz-complete__stat-value--stars {
+  color: #c4b5fd !important;
+}
+
 @media (max-width: 1024px) {
   [data-theme="dark"] .mascot-shell .mascot-player-left,
   [data-theme="dark"] .mascot-shell .mascot-player-left-quiz,

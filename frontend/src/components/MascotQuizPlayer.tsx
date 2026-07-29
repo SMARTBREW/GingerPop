@@ -2163,119 +2163,53 @@ export function MascotQuizPlayer({
             </>
           ) : (
             <div style={{ gridArea: "1/1/2/2", flex: 1, height: "100%", display: "flex", flexDirection: "column" }}>
-              <div className="mascot-animate-in" style={{
-                textAlign: "center", padding: "2rem 1.5rem",
-                borderRadius: "1.5rem",
-                background: "linear-gradient(135deg, #ecfdf5, #d1fae5)",
-                border: "3px solid #6ee7b7",
-                boxShadow: "0 6px 0 #34d399",
-              }}>
-                <div style={{ fontSize: "3rem", marginBottom: "0.5rem" }}>🎉</div>
-                <h2 style={{ fontSize: "1.5rem", fontWeight: 900, color: "#065f46", margin: "0 0 0.5rem" }}>Amazing Job!</h2>
-                <p style={{ color: "#047857", fontSize: "1rem", margin: "0 0 1.25rem" }}>
+              <div className="mascot-animate-in mascot-quiz-complete">
+                <div className="mascot-quiz-complete__emoji">🎉</div>
+                <h2 className="mascot-quiz-complete__title">Amazing Job!</h2>
+                <p className="mascot-quiz-complete__subtitle">
                   You crushed <strong>{lesson.title.split(" (")[0]}</strong>!
                 </p>
 
-                <div
-                  style={{
-                    display: "flex",
-                    justifyContent: "center",
-                    gap: "0.75rem",
-                    flexWrap: "wrap",
-                    marginBottom: "1.5rem",
-                  }}
-                >
-                  <div
-                    style={{
-                      minWidth: 120,
-                      padding: "0.85rem 1.1rem",
-                      borderRadius: "1rem",
-                      background: "white",
-                      border: "2px solid #86efac",
-                      boxShadow: "0 3px 0 #4ade80",
-                    }}
-                  >
-                    <p style={{ margin: 0, fontSize: "0.7rem", fontWeight: 800, color: "#6b7280", textTransform: "uppercase", letterSpacing: "0.06em" }}>
-                      Score
-                    </p>
-                    <p style={{ margin: "0.2rem 0 0", fontSize: "1.75rem", fontWeight: 900, color: "#065f46", fontFamily: "var(--font-game), Fredoka, system-ui, sans-serif" }}>
+                <div className="mascot-quiz-complete__stats">
+                  <div className="mascot-quiz-complete__stat mascot-quiz-complete__stat--score">
+                    <p className="mascot-quiz-complete__stat-label">Score</p>
+                    <p className="mascot-quiz-complete__stat-value mascot-quiz-complete__stat-value--score">
                       {invite ? score : correctCount * 10}
-                      <span style={{ fontSize: "1rem", color: "#6b7280" }}>
+                      <span className="mascot-quiz-complete__stat-denom">
                         {" "}
                         / {invite ? invite.maxScore : lesson.quizQuestions.length * 10}
                       </span>
                     </p>
                   </div>
-                  <div
-                    style={{
-                      minWidth: 120,
-                      padding: "0.85rem 1.1rem",
-                      borderRadius: "1rem",
-                      background: "white",
-                      border: "2px solid #fcd34d",
-                      boxShadow: "0 3px 0 #fbbf24",
-                    }}
-                  >
-                    <p style={{ margin: 0, fontSize: "0.7rem", fontWeight: 800, color: "#6b7280", textTransform: "uppercase", letterSpacing: "0.06em" }}>
-                      Correct
-                    </p>
-                    <p style={{ margin: "0.2rem 0 0", fontSize: "1.75rem", fontWeight: 900, color: "#92400e", fontFamily: "var(--font-game), Fredoka, system-ui, sans-serif" }}>
+                  <div className="mascot-quiz-complete__stat mascot-quiz-complete__stat--correct">
+                    <p className="mascot-quiz-complete__stat-label">Correct</p>
+                    <p className="mascot-quiz-complete__stat-value mascot-quiz-complete__stat-value--correct">
                       {correctCount}
-                      <span style={{ fontSize: "1rem", color: "#6b7280" }}> / {lesson.quizQuestions.length}</span>
+                      <span className="mascot-quiz-complete__stat-denom"> / {lesson.quizQuestions.length}</span>
                     </p>
                   </div>
-                  <div
-                    style={{
-                      minWidth: 120,
-                      padding: "0.85rem 1.1rem",
-                      borderRadius: "1rem",
-                      background: "white",
-                      border: "2px solid #c4b5fd",
-                      boxShadow: "0 3px 0 #a78bfa",
-                    }}
-                  >
-                    <p style={{ margin: 0, fontSize: "0.7rem", fontWeight: 800, color: "#6b7280", textTransform: "uppercase", letterSpacing: "0.06em" }}>
-                      Stars
-                    </p>
-                    <p style={{ margin: "0.2rem 0 0", fontSize: "1.75rem", fontWeight: 900, color: "#5b21b6", fontFamily: "var(--font-game), Fredoka, system-ui, sans-serif" }}>
+                  <div className="mascot-quiz-complete__stat mascot-quiz-complete__stat--stars">
+                    <p className="mascot-quiz-complete__stat-label">Stars</p>
+                    <p className="mascot-quiz-complete__stat-value mascot-quiz-complete__stat-value--stars">
                       ⭐ {score}
                     </p>
                   </div>
                 </div>
 
                 {activeLessonIndex < totalLessons - 1 ? (
-                  <button
-                    onClick={goToNextLesson}
-                    style={{
-                      display: "inline-flex", alignItems: "center", gap: "0.5rem",
-                      padding: "0.75rem 1.75rem", borderRadius: "999px",
-                      border: "3px solid #e85d04",
-                      background: "linear-gradient(180deg, #ff9f43, #ff6b35)",
-                      color: "white", fontWeight: 800, fontSize: "1.1rem",
-                      cursor: "pointer",
-                      boxShadow: "0 6px 0 #c44d00",
-                    }}
-                  >
+                  <button type="button" onClick={goToNextLesson} className="mascot-quiz-complete__btn mascot-quiz-complete__btn--next">
                     Next Lesson →
                   </button>
                 ) : (
-                  <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "0.75rem" }}>
-                    <p style={{ fontSize: "1.1rem", fontWeight: 700, color: "#065f46", margin: 0 }}>
+                  <div className="mascot-quiz-complete__finish">
+                    <p className="mascot-quiz-complete__legend">
                       🏆 All lessons complete! You&apos;re a legend!
                     </p>
                     {invite?.onExitToMap && (
                       <button
                         type="button"
                         onClick={() => invite.onExitToMap?.()}
-                        style={{
-                          display: "inline-flex", alignItems: "center", gap: "0.5rem",
-                          padding: "0.75rem 1.75rem", borderRadius: "999px",
-                          border: "3px solid #059669",
-                          background: "linear-gradient(180deg, #34d399, #10b981)",
-                          color: "white", fontWeight: 800, fontSize: "1.05rem",
-                          cursor: "pointer",
-                          boxShadow: "0 6px 0 #047857",
-                        }}
+                        className="mascot-quiz-complete__btn mascot-quiz-complete__btn--exit"
                       >
                         See your score & topics →
                       </button>
