@@ -11,13 +11,15 @@ const VANTA_BIRDS_CDN =
 const PRESETS = {
   light: {
     backgroundColor: 0xfef3e8,
-    color1: 0xa78bfa,
-    color2: 0x6366f1,
+    color1: 0x9333ea,
+    color2: 0xf9731a,
+    birdSize: 1.5,
   },
   dark: {
     backgroundColor: 0x0b1020,
     color1: 0x00eeff,
     color2: 0xffffff,
+    birdSize: 1.25,
   },
 } as const;
 
@@ -106,7 +108,7 @@ export function LandingHeroVantaBirds() {
           backgroundColor: preset.backgroundColor,
           color1: preset.color1,
           color2: preset.color2,
-          birdSize: 1.25,
+          birdSize: preset.birdSize,
           wingSpan: 35,
           speedLimit: 6.5,
           separation: 40,

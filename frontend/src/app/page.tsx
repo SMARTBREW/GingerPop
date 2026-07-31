@@ -203,9 +203,9 @@ export default function HomePage() {
           pointer-events: none;
           background: linear-gradient(
             180deg,
-            rgba(254, 243, 232, 0.15) 0%,
-            rgba(254, 243, 232, 0.02) 45%,
-            rgba(254, 243, 232, 0.12) 100%
+            rgba(255, 255, 255, 0.22) 0%,
+            rgba(255, 255, 255, 0) 45%,
+            rgba(124, 58, 237, 0.04) 100%
           );
         }
         .lnd-hero {
