@@ -26,7 +26,6 @@ Quiz/
 
 npm install
 cp .env.example .env   # configure MONGODB_URI, JWT_SECRET, Cloudinary, SMTP
-npm run seed:admin       # seeds super admin + admin accounts
 npm run dev              # starts backend (:4000) + frontend (:3000)
 ```
 
