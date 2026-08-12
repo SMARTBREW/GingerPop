@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   CourseQuizQuestion,
   EMPTY_LESSON,
@@ -11,14 +11,18 @@ import {
 } from "@/types/course";
 import { MediaUploader } from "@/components/media/MediaUploader";
 import { FieldHint } from "@/components/admin/FieldHint";
+import { OptionalDetails } from "@/components/admin/FormSection";
+import { StepWizard } from "@/components/admin/StepWizard";
 import { SubjectWizardChrome, WizardStepFooter } from "@/components/admin/SubjectWizardChrome";
 import { Button } from "@/components/ui/Button";
-import { getLessonQuestions, isQuizOnlyCourse } from "@/lib/course-rules";
-import { CONTENT_WORD_LIMITS, isOverWordLimit, wordCountLabel } from "@/lib/content-limits";
-import { optimizeMediaUrl } from "@/lib/media-url";
+import { getLessonQuestions, isQuizOnlyCourse, lessonHasAssessment } from "@/lib/course-rules";
+import { CONTENT_WORD_LIMITS, isOverWordLimit, stripHtml, wordCountLabel } from "@/lib/content-limits";
 import "@/styles/mascot-quiz.css";
 
 const L = CONTENT_WORD_LIMITS;
+
+const fieldInputClass =
+  "w-full rounded-xl border-2 border-[#fed7aa] bg-white px-4 py-3 text-base font-semibold text-[var(--kid-text)] outline-none focus:border-[#ea580c] dark:border-[var(--border)] dark:bg-[var(--surface)]";
 
 function lessonVisualMediaType(page: {
   imageUrl?: string;
@@ -80,6 +84,135 @@ async function runAfterSave(onSave: (() => Promise<boolean> | boolean) | undefin
   action();
 }
 
+/**
+ * Collision-proof id/slug generator for new client-side rows. Date.now() alone can
+ * return the same millisecond for two rapid clicks (e.g. double-clicking "Duplicate"),
+ * which previously could make two lessons share an id and silently overwrite each
+ * other on save. A per-session counter plus a random suffix guarantees uniqueness.
+ */
+let localIdCounter = 0;
+function uid(prefix: string) {
+  localIdCounter += 1;
+  return `${prefix}-${Date.now()}-${localIdCounter}-${Math.random().toString(36).slice(2, 8)}`;
+}
+
+type ParsedBulkQuestion = {
+  question: string;
+  options: [string, string, string, string];
+  correctIndex: number;
+};
+
+/**
+ * Lets a teacher paste questions they already wrote elsewhere (WhatsApp, Word, a
+ * notebook photo transcribed by hand) instead of retyping them one at a time into the
+ * wizard. Forgiving on format: accepts "A)", "A.", "A -", a trailing "*" or "✓" on the
+ * correct option, or a separate "Answer: B" / "Correct: B" line. Blank line = new question.
+ */
+function parseBulkQuestions(text: string): ParsedBulkQuestion[] {
+  const blocks = text
+    .split(/\n\s*\n/)
+    .map((block) => block.trim())
+    .filter(Boolean);
+
+  const results: ParsedBulkQuestion[] = [];
+
+  for (const block of blocks) {
+    const lines = block
+      .split("\n")
+      .map((line) => line.trim())
+      .filter(Boolean);
+    if (lines.length === 0) continue;
+
+    let question = "";
+    const options: string[] = [];
+    let correctLetter: string | null = null;
+
+    for (const line of lines) {
+      const answerMatch = line.match(/^(answer|correct)\s*[:\-]?\s*([a-dA-D])\b/i);
+      if (answerMatch) {
+        correctLetter = answerMatch[2].toUpperCase();
+        continue;
+      }
+      const optionMatch = line.match(/^([a-dA-D])\s*[).:\-]\s*(.+)$/);
+      if (optionMatch) {
+        let optionText = optionMatch[2].trim();
+        if (/[*✓]\s*$/.test(optionText)) {
+          correctLetter = optionMatch[1].toUpperCase();
+          optionText = optionText.replace(/[*✓]\s*$/, "").trim();
+        }
+        options.push(optionText);
+        continue;
+      }
+      if (!question) {
+        question = line.replace(/^q\s*[:.\-]?\s*/i, "").trim();
+      }
+    }
+
+    if (!question || options.length < 2) continue;
+
+    while (options.length < 4) options.push("");
+    const finalOptions = options.slice(0, 4) as [string, string, string, string];
+    const correctIndex = correctLetter ? Math.max(0, "ABCD".indexOf(correctLetter)) : 0;
+
+    results.push({ question, options: finalOptions, correctIndex });
+  }
+
+  return results;
+}
+
+const BULK_IMPORT_EXAMPLE = `What is the capital of France?
+A) Paris *
+B) Rome
+C) Berlin
+D) Madrid
+
+What is 5 + 7?
+A) 10
+B) 11
+C) 12
+Answer: C`;
+
+function BulkQuestionImport({ onAdd }: { onAdd: (parsed: ParsedBulkQuestion[]) => void }) {
+  const [text, setText] = useState("");
+  const parsed = useMemo(() => parseBulkQuestions(text), [text]);
+
+  return (
+    <OptionalDetails summary="📋 Already have questions written down? Paste them all at once">
+      <p className="text-xs font-semibold leading-relaxed text-[var(--kid-muted)] sm:text-sm">
+        Paste them in this format — one question per block, answers as A) B) C) D). Mark the
+        correct answer with a <span className="font-bold">*</span>, or add a line like{" "}
+        <span className="font-bold">Answer: B</span>. Leave a blank line between questions.
+      </p>
+      <textarea
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        placeholder={BULK_IMPORT_EXAMPLE}
+        rows={8}
+        className={`${fieldInputClass} font-mono text-xs leading-relaxed sm:text-sm`}
+      />
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-xs font-bold text-[var(--kid-muted)]">
+          {text.trim()
+            ? `Found ${parsed.length} question${parsed.length === 1 ? "" : "s"}`
+            : "Paste your questions above to see how many we found"}
+        </p>
+        <Button
+          type="button"
+          variant="primary"
+          size="sm"
+          disabled={parsed.length === 0}
+          onClick={() => {
+            onAdd(parsed);
+            setText("");
+          }}
+        >
+          ➕ Add {parsed.length || ""} question{parsed.length === 1 ? "" : "s"}
+        </Button>
+      </div>
+    </OptionalDetails>
+  );
+}
+
 function slugify(value: string) {
   return value
     .toLowerCase()
@@ -88,13 +221,14 @@ function slugify(value: string) {
     .replace(/^-|-$/g, "");
 }
 
-function stripHtml(html: string) {
-  return html.replace(/<[^>]*>/g, "");
-}
-
 /** For display only — never use while editing (trim eats spaces between words). */
 function plainPreview(html: string) {
   return stripHtml(html).replace(/\s+/g, " ").trim();
+}
+
+function pagePreviewText(lesson: LessonRow) {
+  const page = lesson.pages?.[0];
+  return page?.content ?? lesson.content ?? "";
 }
 
 function topicKey(lesson: LessonRow) {
@@ -159,278 +293,241 @@ function QuizCardEditor({
   total,
   onChange,
   onRemove,
+  onDuplicate,
 }: {
   q: QuestionRow;
   idx: number;
   total: number;
   onChange: (updated: QuestionRow) => void;
   onRemove: () => void;
+  onDuplicate?: () => void;
 }) {
   const emojis = q.optionEmojis ?? ["🐊", "🐊", "🐊", "😐"];
-  const previewImage = q.imageUrl || q.mediaUrl;
-  const previewVideo = q.videoUrl;
-  const hasVisual = Boolean(previewImage || previewVideo);
+  const [step, setStep] = useState(0);
+  const questionText = stripHtml(q.question);
+  const QUESTION_EXAMPLE = "Which is one of the earliest civilizations?";
+  const HINT_EXAMPLE = "Think about rivers in South Asia";
 
   return (
-    <div className="admin-quiz-editor">
-      <div className="admin-mascot-preview mascot-card-wrapper">
-        <div className="mascot-player-card">
-        {hasVisual && (
-          <div className="mascot-player-left-quiz" style={{ flexDirection: "column", gap: "0.75rem" }}>
-            {previewVideo ? (
-              <video src={previewVideo} controls playsInline className="max-h-56 w-full rounded-xl bg-black" />
-            ) : (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={previewImage} alt="" className="max-h-56 w-full rounded-xl object-contain" />
-            )}
-            <p className="text-xs font-bold text-[var(--kid-muted)]">
-              Question {idx + 1} of {total}
-            </p>
-          </div>
-        )}
-
-        <div className="mascot-player-right-quiz" style={{ width: hasVisual ? undefined : "100%", flex: 1 }}>
-          <div className="mb-4 flex items-center justify-between gap-3">
-            <span className="kid-pill border border-[#fde68a] bg-[#fef9c3] text-[#92400e]">
-              Q{idx + 1} OF {total}
-            </span>
-            <button type="button" onClick={onRemove} className="text-sm font-extrabold text-red-600">
-              Delete
+    <div className="admin-quiz-editor space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <span className="kid-pill border border-[#fde68a] bg-[#fef9c3] text-[#92400e]">
+          Question {idx + 1} of {total}
+        </span>
+        <div className="flex items-center gap-3">
+          {onDuplicate && (
+            <button
+              type="button"
+              onClick={onDuplicate}
+              className="text-sm font-extrabold text-[var(--kid-purple)] dark:text-[var(--primary)]"
+              title="Make a copy of this question, then edit the text"
+            >
+              📋 Duplicate
             </button>
-          </div>
-
-          <div className="grid gap-3 sm:grid-cols-2">
-            <MediaUploader
-              key={`${q.id}-image`}
-              type="image"
-              value={q.imageUrl || q.mediaUrl || ""}
-              onChange={(url) =>
-                onChange({
-                  ...q,
-                  imageUrl: url,
-                  mediaUrl: url,
-                  videoUrl: url ? "" : q.videoUrl,
-                  type: quizVisualMediaType({
-                    ...q,
-                    imageUrl: url,
-                    mediaUrl: url,
-                    videoUrl: url ? "" : q.videoUrl,
-                  }),
-                })
-              }
-              label="Quiz image — left panel (optional; replaces video)"
-            />
-            <MediaUploader
-              key={`${q.id}-video`}
-              type="video"
-              value={q.videoUrl ?? ""}
-              onChange={(videoUrl) =>
-                onChange({
-                  ...q,
-                  videoUrl,
-                  imageUrl: videoUrl ? "" : q.imageUrl,
-                  mediaUrl: videoUrl ? "" : q.mediaUrl,
-                  type: quizVisualMediaType({
-                    ...q,
-                    videoUrl,
-                    imageUrl: videoUrl ? "" : q.imageUrl,
-                    mediaUrl: videoUrl ? "" : q.mediaUrl,
-                  }),
-                })
-              }
-              label="Quiz video — left panel (optional; replaces image)"
-            />
-          </div>
-
-          <FieldHint
-            label="Question text"
-            hint="Big bold prompt on the quiz card"
-            example="Fill in the blank: 64 ___ 89"
-            value={stripHtml(q.question)}
-            wordLimit={L.question}
-          >
-            <Editable
-              value={stripHtml(q.question)}
-              onChange={(question) => onChange({ ...q, question })}
-              placeholder="Fill in the blank: 64 ___ 89"
-              className="game-font text-xl font-bold text-[var(--kid-text)] sm:text-2xl"
-            />
-          </FieldHint>
-
-          <FieldHint
-            label="Subtitle"
-            hint="Small grey line under the question"
-            example="Practice Question a"
-            className="mt-2"
-            value={q.subtitle ?? ""}
-            wordLimit={L.subtitle}
-          >
-            <Editable
-              value={q.subtitle ?? ""}
-              onChange={(subtitle) => onChange({ ...q, subtitle })}
-              placeholder="Practice Question a"
-              className="text-sm font-semibold text-[var(--kid-muted)]"
-            />
-          </FieldHint>
-
-          <div className="theme-panel theme-panel--accent mt-3 rounded-2xl p-3">
-            <label className="flex cursor-pointer items-center justify-between gap-3">
-              <span>
-                <span className="block text-sm font-bold text-[var(--kid-text)]">Question timer</span>
-                <span className="block text-xs font-semibold text-[var(--kid-muted)]">
-                  Turn it off when learners should have unlimited time.
-                </span>
-              </span>
-              <input
-                type="checkbox"
-                checked={(q.timeLimit ?? 0) > 0}
-                onChange={(e) => onChange({ ...q, timeLimit: e.target.checked ? 30 : 0 })}
-                className="h-5 w-5 rounded border-gray-300 text-[var(--kid-purple)]"
-              />
-            </label>
-            {(q.timeLimit ?? 0) > 0 && (
-              <label className="mt-3 block">
-                <span className="text-xs font-bold text-[var(--kid-muted)]">Seconds allowed</span>
-                <input
-                  type="number"
-                  min={5}
-                  max={600}
-                  value={q.timeLimit}
-                  onChange={(e) =>
-                    onChange({
-                      ...q,
-                      timeLimit: Math.max(5, Math.min(600, Number(e.target.value) || 30)),
-                    })
-                  }
-                  className="mt-1 w-32 rounded-xl border-2 border-[#e9d5ff] bg-white px-3 py-2 font-bold outline-none focus:border-[#a78bfa]"
-                />
-              </label>
-            )}
-          </div>
-
-          <div className="mt-3">
-            <MediaUploader
-              key={`${q.id}-audio`}
-              type="audio"
-              value={q.audioUrl ?? ""}
-              onChange={(url) =>
-                onChange({
-                  ...q,
-                  audioUrl: url,
-                  type: quizVisualMediaType({ ...q, audioUrl: url }),
-                })
-              }
-              onTranscript={(audioText) => onChange({ ...q, audioText })}
-              label="Question audio (optional)"
-            />
-          </div>
-
-          <p className="mt-4 text-xs font-extrabold uppercase tracking-wide text-[var(--kid-muted)]">
-            Answer options — tap “Set correct” for the right one
-          </p>
-          <div className="mt-2 space-y-3">
-            {OPTION_LABELS.map((label, oIdx) => {
-              const isEmpty = !stripHtml(q.options[oIdx] ?? "").trim();
-              return (
-                <div
-                  key={label}
-                  className={`flex items-center gap-3 rounded-2xl border-2 px-4 py-3 ${
-                    q.correctIndex === oIdx
-                      ? "border-[#86efac] bg-[#f0fdf4]"
-                      : isEmpty
-                        ? "border-dashed border-gray-200 bg-gray-50/80"
-                        : "border-gray-200 bg-white"
-                  }`}
-                >
-                  <span className="w-6 text-center text-xs font-extrabold text-[var(--kid-muted)]">
-                    {label}
-                  </span>
-                  <input
-                    value={emojis[oIdx] ?? ""}
-                    onChange={(e) => {
-                      const next = [...(q.optionEmojis ?? ["🐊", "🐊", "🐊", "😐"])] as [
-                        string,
-                        string,
-                        string,
-                        string,
-                      ];
-                      next[oIdx] = e.target.value;
-                      onChange({ ...q, optionEmojis: next });
-                    }}
-                    className="w-12 rounded-lg border border-gray-200 bg-white px-1 py-1 text-center text-2xl"
-                    aria-label={`Emoji ${label}`}
-                  />
-                  <input
-                    value={stripHtml(q.options[oIdx] ?? "")}
-                    onChange={(e) => {
-                      const options = [...q.options] as [string, string, string, string];
-                      options[oIdx] = e.target.value;
-                      onChange({ ...q, options });
-                    }}
-                    placeholder={
-                      oIdx === 3 ? "4th option (optional)" : `Option ${OPTION_LABELS[oIdx]}`
-                    }
-                    className={`flex-1 bg-transparent text-base font-bold text-[var(--kid-text)] outline-none ${
-                      isOverWordLimit(q.options[oIdx] ?? "", L.option) ? "text-red-600" : ""
-                    }`}
-                  />
-                  <span
-                    className={`shrink-0 text-[0.6rem] font-bold sm:text-[0.65rem] ${
-                      isOverWordLimit(q.options[oIdx] ?? "", L.option)
-                        ? "text-red-600"
-                        : "text-[var(--kid-muted)]"
-                    }`}
-                  >
-                    {wordCountLabel(q.options[oIdx] ?? "", L.option)}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => onChange({ ...q, correctIndex: oIdx })}
-                    className="shrink-0 text-xs font-extrabold text-[var(--kid-purple)]"
-                  >
-                    {q.correctIndex === oIdx ? "✓ Correct" : "Set correct"}
-                  </button>
-                </div>
-              );
-            })}
-          </div>
-
-          <div className="mt-5 grid gap-3 sm:grid-cols-2">
-            <FieldHint label="Hint button" hint="Orange hint kids tap" example="89 is bigger than 64!" value={q.hint ?? ""} wordLimit={L.hint}>
-              <Editable
-                value={q.hint ?? ""}
-                onChange={(hint) => onChange({ ...q, hint })}
-                placeholder="89 is bigger than 64!"
-                className="theme-panel theme-panel--hint rounded-xl px-3 py-2 text-sm font-semibold"
-              />
-            </FieldHint>
-            <FieldHint label="Correct answer message" example="Correct! 64 < 89" value={q.explanation ?? ""} wordLimit={L.explanation}>
-              <Editable
-                value={q.explanation ?? ""}
-                onChange={(explanation) => onChange({ ...q, explanation })}
-                placeholder="Correct! 64 < 89"
-                className="theme-panel theme-panel--success rounded-xl px-3 py-2 text-sm font-semibold"
-              />
-              <Editable
-                value={q.wrongExplanation ?? ""}
-                onChange={(wrongExplanation) => onChange({ ...q, wrongExplanation })}
-                placeholder="Oops — try again"
-                className="theme-panel theme-panel--danger mt-2 rounded-xl px-3 py-2 text-sm font-semibold"
-              />
-              <span
-                className={`mt-1 block text-[0.65rem] font-bold sm:text-xs ${
-                  isOverWordLimit(q.wrongExplanation ?? "", L.wrongExplanation)
-                    ? "text-red-600"
-                    : "text-[var(--kid-muted)]"
-                }`}
-              >
-                {wordCountLabel(q.wrongExplanation ?? "", L.wrongExplanation)}
-              </span>
-            </FieldHint>
-          </div>
+          )}
+          <button type="button" onClick={onRemove} className="text-sm font-extrabold text-red-600">
+            🗑️ Delete question
+          </button>
         </div>
       </div>
-    </div>
+
+      <StepWizard
+        activeIndex={step}
+        onIndexChange={setStep}
+        lastStepHint="Scroll down to add media (optional)"
+        steps={[
+          {
+            title: "Write your question",
+            help: "Ask it the way you would in class",
+            content: (
+              <FieldHint
+                example={QUESTION_EXAMPLE}
+                value={questionText}
+                wordLimit={L.question}
+                onUseExample={!questionText.trim() ? () => onChange({ ...q, question: QUESTION_EXAMPLE }) : undefined}
+              >
+                <Editable
+                  value={questionText}
+                  onChange={(question) => onChange({ ...q, question })}
+                  placeholder={QUESTION_EXAMPLE}
+                  className={`${fieldInputClass} game-font text-lg font-bold sm:text-xl`}
+                />
+              </FieldHint>
+            ),
+          },
+          {
+            title: "Add four answers",
+            help: "Tap the button on the correct answer",
+            content: (
+              <div className="space-y-3">
+                {OPTION_LABELS.map((label, oIdx) => {
+                  const isEmpty = !stripHtml(q.options[oIdx] ?? "").trim();
+                  return (
+                    <div
+                      key={label}
+                      className={`flex flex-wrap items-center gap-2 rounded-2xl border-2 px-3 py-3 sm:gap-3 sm:px-4 ${
+                        q.correctIndex === oIdx
+                          ? "border-[#86efac] bg-[#f0fdf4]"
+                          : isEmpty
+                            ? "border-dashed border-gray-200 bg-gray-50/80"
+                            : "border-gray-200 bg-white"
+                      }`}
+                    >
+                      <span className="w-6 text-center text-xs font-extrabold text-[var(--kid-muted)]">{label}</span>
+                      <input
+                        value={emojis[oIdx] ?? ""}
+                        onChange={(e) => {
+                          const next = [...(q.optionEmojis ?? ["🐊", "🐊", "🐊", "😐"])] as [string, string, string, string];
+                          next[oIdx] = e.target.value;
+                          onChange({ ...q, optionEmojis: next });
+                        }}
+                        className="w-11 rounded-lg border border-gray-200 bg-white px-1 py-1 text-center text-xl"
+                        aria-label={`Icon for answer ${label}`}
+                      />
+                      <input
+                        value={stripHtml(q.options[oIdx] ?? "")}
+                        onChange={(e) => {
+                          const options = [...q.options] as [string, string, string, string];
+                          options[oIdx] = e.target.value;
+                          onChange({ ...q, options });
+                        }}
+                        placeholder={oIdx === 3 ? "Optional 4th answer" : `Answer ${label}`}
+                        className={`min-w-0 flex-1 bg-transparent text-base font-bold text-[var(--kid-text)] outline-none ${
+                          isOverWordLimit(q.options[oIdx] ?? "", L.option) ? "text-red-600" : ""
+                        }`}
+                      />
+                      <Button
+                        type="button"
+                        variant={q.correctIndex === oIdx ? "primary" : "secondary"}
+                        size="sm"
+                        onClick={() => onChange({ ...q, correctIndex: oIdx })}
+                      >
+                        {q.correctIndex === oIdx ? "✓ Correct" : "Mark correct"}
+                      </Button>
+                    </div>
+                  );
+                })}
+              </div>
+            ),
+          },
+          {
+            title: "Add a clue",
+            help: "Shown when students tap Hint — skip if you don't need one",
+            optional: true,
+            content: (
+              <FieldHint
+                example={HINT_EXAMPLE}
+                value={q.hint ?? ""}
+                wordLimit={L.hint}
+                onUseExample={!(q.hint ?? "").trim() ? () => onChange({ ...q, hint: HINT_EXAMPLE }) : undefined}
+              >
+                <Editable
+                  value={q.hint ?? ""}
+                  onChange={(hint) => onChange({ ...q, hint })}
+                  placeholder={HINT_EXAMPLE}
+                  className={`${fieldInputClass} text-sm`}
+                />
+              </FieldHint>
+            ),
+          },
+        ]}
+      />
+
+      <div className="mx-auto max-w-2xl">
+      <OptionalDetails summary="Add a picture, video, or voice (optional)">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <MediaUploader
+            key={`${q.id}-image`}
+            type="image"
+            value={q.imageUrl || q.mediaUrl || ""}
+            onChange={(url) =>
+              onChange({
+                ...q,
+                imageUrl: url,
+                mediaUrl: url,
+                videoUrl: url ? "" : q.videoUrl,
+                type: quizVisualMediaType({ ...q, imageUrl: url, mediaUrl: url, videoUrl: url ? "" : q.videoUrl }),
+              })
+            }
+            label="Upload a picture"
+          />
+          <MediaUploader
+            key={`${q.id}-video`}
+            type="video"
+            value={q.videoUrl ?? ""}
+            onChange={(videoUrl) =>
+              onChange({
+                ...q,
+                videoUrl,
+                imageUrl: videoUrl ? "" : q.imageUrl,
+                mediaUrl: videoUrl ? "" : q.mediaUrl,
+                type: quizVisualMediaType({ ...q, videoUrl, imageUrl: videoUrl ? "" : q.imageUrl, mediaUrl: videoUrl ? "" : q.mediaUrl }),
+              })
+            }
+            label="Record or upload a video"
+          />
+        </div>
+        <MediaUploader
+          key={`${q.id}-audio`}
+          type="audio"
+          value={q.audioUrl ?? ""}
+          onChange={(url) => onChange({ ...q, audioUrl: url, type: quizVisualMediaType({ ...q, audioUrl: url }) })}
+          onTranscript={(audioText) => onChange({ ...q, audioText })}
+          label="Record the question out loud (optional)"
+        />
+        <FieldHint label="Small line under the question" example="Choose one answer" value={q.subtitle ?? ""} wordLimit={L.subtitle}>
+          <Editable
+            value={q.subtitle ?? ""}
+            onChange={(subtitle) => onChange({ ...q, subtitle })}
+            placeholder="Choose one answer"
+            className={`${fieldInputClass} text-sm`}
+          />
+        </FieldHint>
+        <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border-2 border-[#e9d5ff] bg-white px-4 py-3">
+          <span>
+            <span className="block text-sm font-bold text-[var(--kid-text)]">Time limit for this question</span>
+            <span className="block text-xs font-semibold text-[var(--kid-muted)]">Off = students take as long as they need</span>
+          </span>
+          <input
+            type="checkbox"
+            checked={(q.timeLimit ?? 0) > 0}
+            onChange={(e) => onChange({ ...q, timeLimit: e.target.checked ? 30 : 0 })}
+            className="h-5 w-5 rounded border-gray-300 text-[var(--kid-purple)]"
+          />
+        </label>
+        {(q.timeLimit ?? 0) > 0 && (
+          <label className="block">
+            <span className="text-xs font-bold text-[var(--kid-muted)]">Seconds allowed</span>
+            <input
+              type="number"
+              min={5}
+              max={600}
+              value={q.timeLimit}
+              onChange={(e) =>
+                onChange({ ...q, timeLimit: Math.max(5, Math.min(600, Number(e.target.value) || 30)) })
+              }
+              className="mt-1 w-32 rounded-xl border-2 border-[#e9d5ff] bg-white px-3 py-2 font-bold outline-none focus:border-[#a78bfa]"
+            />
+          </label>
+        )}
+        <FieldHint label="Message when they get it right" example="Correct!" value={q.explanation ?? ""} wordLimit={L.explanation}>
+          <Editable
+            value={q.explanation ?? ""}
+            onChange={(explanation) => onChange({ ...q, explanation })}
+            placeholder="Correct!"
+            className={`${fieldInputClass} text-sm`}
+          />
+        </FieldHint>
+        <FieldHint label="Message when they get it wrong" example="Try again!" value={q.wrongExplanation ?? ""} wordLimit={L.wrongExplanation}>
+          <Editable
+            value={q.wrongExplanation ?? ""}
+            onChange={(wrongExplanation) => onChange({ ...q, wrongExplanation })}
+            placeholder="Try again!"
+            className={`${fieldInputClass} text-sm`}
+          />
+        </FieldHint>
+      </OptionalDetails>
+      </div>
     </div>
   );
 }
@@ -452,6 +549,16 @@ function PlayLayoutEditor({
     ? lesson.pages
     : [{ ...EMPTY_LESSON_PAGE, title: "Lesson page 1" }];
   const page = pages[Math.min(pageIndex, pages.length - 1)] ?? pages[0];
+  const [step, setStep] = useState(0);
+  const prevPageIndexRef = useRef(pageIndex);
+
+  useEffect(() => {
+    if (prevPageIndexRef.current !== pageIndex) {
+      // Lesson intro (steps 0-1) is shared across pages — jump straight to this page's content.
+      setStep(2);
+      prevPageIndexRef.current = pageIndex;
+    }
+  }, [pageIndex]);
 
   const updatePage = (patch: Partial<LessonPage>, lessonPatch: Partial<LessonRow> = {}) => {
     const next = pages.map((p, i) => (i === pageIndex ? { ...p, ...patch } : p));
@@ -468,244 +575,216 @@ function PlayLayoutEditor({
     });
   };
 
+  const MASCOT_EXAMPLE = "Hey! Let's learn what happened during civilization.";
+  const HEADING_EXAMPLE = "What is civilization?";
+  const CONTENT_EXAMPLE =
+    "Civilization means people living together in organized communities, with rules, jobs, and shared culture.";
+  const pageContentText = stripHtml(page.content ?? "");
+
   return (
-    <div className="admin-play-editor space-y-3 sm:space-y-4">
-      <div className="admin-mascot-preview mascot-card-wrapper">
-        <div className="mascot-player-card">
-        <div
-          className={`mascot-player-left mascot-player-left--topics${
-            lesson.imageUrl || page.imageUrl || lesson.mediaUrl ? "" : " mascot-player-left--no-image"
-          }`}
-        >
-          <FieldHint
-            label="Lesson title (left panel)"
-            hint="Big heading on the left of the play card"
-            example="Comparing Numbers"
-            value={lesson.title}
-            wordLimit={L.lessonTitle}
-          >
-            <Editable
-              value={lesson.title}
-              onChange={(title) =>
-                onLessonChange({
-                  ...lesson,
-                  title,
-                  slug: lesson.slug || slugify(title),
-                  badgeText: lesson.badgeText || title.toUpperCase(),
-                })
-              }
-              placeholder="Comparing Numbers"
-              className="game-font w-full bg-white/80 text-base font-bold text-[var(--kid-text)] sm:text-lg md:text-xl lg:text-2xl"
-            />
-          </FieldHint>
-
-          <div className="theme-panel theme-panel--dashed mt-2 flex min-h-[160px] w-full flex-1 items-center justify-center overflow-hidden p-2 sm:mt-3 sm:min-h-[200px] sm:rounded-2xl sm:p-3">
-            {page.videoUrl && (
-              <video
-                src={optimizeMediaUrl(page.videoUrl, "video")}
-                controls
-                playsInline
-                preload="metadata"
-                className="max-h-48 w-full rounded-lg bg-black object-contain sm:max-h-64 sm:rounded-xl"
-              />
-            )}
-            {!page.videoUrl && page.imageUrl && (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={optimizeMediaUrl(page.imageUrl, "image")}
-                alt=""
-                loading="eager"
-                decoding="async"
-                className="max-h-48 w-full rounded-lg object-contain sm:max-h-64 sm:rounded-xl"
-              />
-            )}
-            {!page.videoUrl && !page.imageUrl && (
-              <p className="px-3 text-center text-xs font-bold text-[var(--kid-muted)] sm:px-4 sm:text-sm">
-                Your lesson image or video preview appears here.
-              </p>
-            )}
-          </div>
-          <p className="mt-2 text-xs font-extrabold text-[var(--kid-muted)] sm:mt-3 sm:text-sm">
-            Lesson page {pageIndex + 1} of {pages.length}
-          </p>
-        </div>
-
-        <div className="mascot-player-right">
-          <FieldHint
-            label="Green badge (top right)"
-            hint="Small pill above mascot speech"
-            example="1. COMPARING NUMBERS"
-            value={lesson.badgeText ?? ""}
-            wordLimit={L.badgeText}
-          >
-            <Editable
-              value={lesson.badgeText ?? ""}
-              onChange={(badgeText) => onLessonChange({ ...lesson, badgeText })}
-              placeholder="1. COMPARING NUMBERS"
-              className="mascot-badge w-fit border-2 border-[#bbf7d0] bg-[#f0fdf4] text-[0.6rem] text-[#166534] sm:text-[0.7rem]"
-            />
-          </FieldHint>
-
-          <div className="theme-panel theme-panel--success mb-3 mt-2 flex gap-2 p-2 sm:mb-4 sm:mt-3 sm:gap-3 sm:rounded-2xl sm:p-3">
-            <span className="text-2xl sm:text-3xl" aria-hidden>
-              🐸
-            </span>
-            <FieldHint
-              label="Mascot speech bubble"
-              hint="Friendly intro kids read next to the frog"
-              example="Hey there! Let's learn how to compare numbers…"
-              className="flex-1"
-              value={lesson.mascotSpeech ?? ""}
-              wordLimit={L.mascotSpeech}
-            >
-              <Editable
-                value={lesson.mascotSpeech ?? ""}
-                onChange={(mascotSpeech) => onLessonChange({ ...lesson, mascotSpeech })}
-                placeholder="Hey there! Let's learn how to compare numbers…"
-                multiline
-                className="w-full bg-transparent text-xs font-semibold leading-relaxed text-[var(--kid-text)] sm:text-sm"
-              />
-            </FieldHint>
-          </div>
-
-          <FieldHint
-            label="Lesson page heading"
-            hint="Bold heading under the mascot — like “1. What is Compare in Maths?”"
-            example="1. What is Compare in Maths?"
-            value={page.title}
-            wordLimit={L.pageTitle}
-          >
-            <Editable
-              value={page.title}
-              onChange={(title) => updatePage({ title })}
-              placeholder="1. What is Compare in Maths?"
-              className="game-font w-full text-base font-bold text-[var(--kid-text)] sm:text-lg md:text-xl"
-            />
-          </FieldHint>
-
-          <FieldHint
-            label="Explanation text"
-            hint="Paragraph under the heading on the play page"
-            example="Compare karne ka matlab hota hai do ya zyada numbers ko dekhkar…"
-            className="mt-2 sm:mt-3"
-            value={stripHtml(page.content ?? "")}
-            wordLimit={L.pageContent}
-          >
-            <Editable
-              value={stripHtml(page.content ?? "")}
-              onChange={(content) => updatePage({ content })}
-              placeholder="Compare karne ka matlab hota hai…"
-              multiline
-              rows={6}
-              className="min-h-[100px] w-full text-sm font-semibold leading-relaxed text-[var(--kid-muted)] sm:min-h-[120px] sm:text-base"
-            />
-          </FieldHint>
-
-          <div className="theme-panel theme-panel--success mt-3 rounded-xl p-2 sm:mt-4 sm:rounded-2xl sm:p-3">
-            <FieldHint
-              label="Audio player"
-              hint="Plays under the explanation on the right — can be used with image or video"
-              value={page.audioText ?? ""}
-              wordLimit={L.audioText}
-            >
-              <MediaUploader
-                type="audio"
-                value={page.audioUrl ?? ""}
-                onChange={(audioUrl) => updatePage({ audioUrl })}
-                label="Upload lesson audio"
-                onTranscript={(text) =>
-                  updatePage({
-                    audioText: `${page.audioText ?? ""} ${text}`.trim(),
-                  })
-                }
-              />
-              <Editable
-                value={page.audioText ?? ""}
-                onChange={(audioText) => updatePage({ audioText })}
-                placeholder="Or paste spoken text if no audio file"
-                multiline
-                className="mt-2 w-full rounded-lg border border-[#86efac] bg-white px-2.5 py-2 text-xs font-semibold sm:rounded-xl sm:px-3 sm:text-sm"
-              />
-            </FieldHint>
-          </div>
-
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 sm:mt-4">
-            <div className="flex flex-wrap gap-2">
-              <Button
-                type="button"
-                disabled={pageIndex <= 0}
-                onClick={() => onPageIndex(pageIndex - 1)}
-                variant="secondary"
-                size="sm"
-              >
-                ← Back
-              </Button>
-              {pages.length > 1 && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    const next = pages.filter((_, i) => i !== pageIndex);
-                    onLessonChange({ ...lesson, pages: next });
-                    onPageIndex(Math.min(pageIndex, next.length - 1));
-                  }}
-                  className="min-h-[44px] rounded-full border-2 border-red-200 bg-red-50 px-3 py-2 text-xs font-extrabold text-red-700 hover:bg-red-100 sm:px-4 sm:text-sm"
-                >
-                  Remove page
-                </button>
-              )}
-            </div>
-            <div className="flex flex-wrap gap-2">
-              {pageIndex < pages.length - 1 ? (
-                <Button type="button" onClick={() => onPageIndex(pageIndex + 1)} variant="primary" size="sm">
-                  Next →
-                </Button>
-              ) : (
-                <Button
-                  type="button"
-                  onClick={() => {
+    <div className="admin-play-editor space-y-4">
+      <StepWizard
+        activeIndex={step}
+        onIndexChange={setStep}
+        lastStepHint="Scroll down for more options"
+        steps={[
+          {
+            title: "What is this lesson called?",
+            help: "Example: Civilization of India",
+            content: (
+              <FieldHint value={lesson.title} wordLimit={L.lessonTitle}>
+                <Editable
+                  value={lesson.title}
+                  onChange={(title) =>
                     onLessonChange({
                       ...lesson,
-                      pages: [
-                        ...pages,
-                        { ...EMPTY_LESSON_PAGE, title: `Lesson page ${pages.length + 1}` },
-                      ],
-                    });
-                    onPageIndex(pages.length);
+                      title,
+                      slug: lesson.slug || slugify(title),
+                      badgeText: lesson.badgeText || title.toUpperCase().slice(0, 20),
+                    })
+                  }
+                  placeholder="Civilization of India"
+                  className={`${fieldInputClass} game-font text-lg font-bold`}
+                />
+              </FieldHint>
+            ),
+          },
+          {
+            title: "Say hello to your students",
+            help: "A friendly one or two sentences",
+            content: (
+              <FieldHint
+                example={MASCOT_EXAMPLE}
+                value={lesson.mascotSpeech ?? ""}
+                wordLimit={L.mascotSpeech}
+                onUseExample={
+                  !(lesson.mascotSpeech ?? "").trim()
+                    ? () => onLessonChange({ ...lesson, mascotSpeech: MASCOT_EXAMPLE })
+                    : undefined
+                }
+              >
+                <Editable
+                  value={lesson.mascotSpeech ?? ""}
+                  onChange={(mascotSpeech) => onLessonChange({ ...lesson, mascotSpeech })}
+                  placeholder={MASCOT_EXAMPLE}
+                  multiline
+                  rows={3}
+                  className={`${fieldInputClass} min-h-[96px] text-sm leading-relaxed`}
+                />
+              </FieldHint>
+            ),
+          },
+          {
+            title: "Main heading for this page",
+            help: "The big title students read first",
+            content: (
+              <FieldHint
+                example={HEADING_EXAMPLE}
+                value={page.title}
+                wordLimit={L.pageTitle}
+                onUseExample={!page.title.trim() ? () => updatePage({ title: HEADING_EXAMPLE }) : undefined}
+              >
+                <Editable
+                  value={page.title}
+                  onChange={(title) => updatePage({ title })}
+                  placeholder={HEADING_EXAMPLE}
+                  className={`${fieldInputClass} game-font font-bold`}
+                />
+              </FieldHint>
+            ),
+          },
+          {
+            title: "Explain it simply",
+            help: "Teach the idea in plain words — 2 or 3 sentences is enough",
+            content: (
+              <FieldHint
+                example={CONTENT_EXAMPLE}
+                value={pageContentText}
+                wordLimit={L.pageContent}
+                onUseExample={!pageContentText.trim() ? () => updatePage({ content: CONTENT_EXAMPLE }) : undefined}
+              >
+                <Editable
+                  value={pageContentText}
+                  onChange={(content) => updatePage({ content })}
+                  placeholder={CONTENT_EXAMPLE}
+                  multiline
+                  rows={5}
+                  className={`${fieldInputClass} min-h-[120px] leading-relaxed`}
+                />
+              </FieldHint>
+            ),
+          },
+          {
+            title: "Add a photo or video",
+            help: "Pick one — photo OR video. Skip if you only want text.",
+            optional: true,
+            content: (
+              <div className="grid gap-3 sm:grid-cols-2">
+                <MediaUploader
+                  type="image"
+                  value={page.imageUrl ?? ""}
+                  onChange={(imageUrl) => {
+                    const patch = imageUrl ? { imageUrl, videoUrl: "" } : { imageUrl };
+                    updatePage(patch, { type: lessonVisualMediaType({ ...page, ...patch }) });
                   }}
-                  variant="secondary"
-                  size="sm"
-                >
-                  + Lesson page
-                </Button>
-              )}
-            </div>
-          </div>
+                  label="Upload a photo"
+                />
+                <MediaUploader
+                  type="video"
+                  value={page.videoUrl ?? ""}
+                  onChange={(videoUrl) => {
+                    const patch = videoUrl ? { videoUrl, imageUrl: "" } : { videoUrl };
+                    updatePage(patch, { type: lessonVisualMediaType({ ...page, ...patch }) });
+                  }}
+                  label="Record or upload a video"
+                />
+              </div>
+            ),
+          },
+          {
+            title: "Add your voice",
+            help: "Students can listen instead of only reading — skip if not needed",
+            optional: true,
+            content: (
+              <>
+                <MediaUploader
+                  type="audio"
+                  value={page.audioUrl ?? ""}
+                  onChange={(audioUrl) => updatePage({ audioUrl })}
+                  label="Record or upload audio"
+                  onTranscript={(text) => updatePage({ audioText: `${page.audioText ?? ""} ${text}`.trim() })}
+                />
+                <FieldHint label="Or type what you would say out loud" value={page.audioText ?? ""} wordLimit={L.audioText}>
+                  <Editable
+                    value={page.audioText ?? ""}
+                    onChange={(audioText) => updatePage({ audioText })}
+                    placeholder="Read your explanation here if you are not recording audio"
+                    multiline
+                    rows={3}
+                    className={`${fieldInputClass} mt-2 text-sm`}
+                  />
+                </FieldHint>
+              </>
+            ),
+          },
+        ]}
+      />
+
+      <div className="mx-auto max-w-2xl">
+      <OptionalDetails summary="More options (short label, extra pages)">
+        <FieldHint label="Short label shown on the lesson" example="CIVILIZATION" value={lesson.badgeText ?? ""} wordLimit={L.badgeText}>
+          <Editable
+            value={lesson.badgeText ?? ""}
+            onChange={(badgeText) => onLessonChange({ ...lesson, badgeText })}
+            placeholder="CIVILIZATION"
+            className={fieldInputClass}
+          />
+        </FieldHint>
+        {pages.length > 1 && (
+          <p className="text-sm font-semibold text-[var(--kid-muted)]">
+            Page {pageIndex + 1} of {pages.length}
+          </p>
+        )}
+        <div className="flex flex-wrap gap-2">
+          <Button type="button" disabled={pageIndex <= 0} onClick={() => onPageIndex(pageIndex - 1)} variant="secondary" size="sm">
+            ← Previous page
+          </Button>
+          {pageIndex < pages.length - 1 ? (
+            <Button type="button" onClick={() => onPageIndex(pageIndex + 1)} variant="primary" size="sm">
+              Next page →
+            </Button>
+          ) : (
+            <Button
+              type="button"
+              onClick={() => {
+                onLessonChange({
+                  ...lesson,
+                  pages: [...pages, { ...EMPTY_LESSON_PAGE, title: `Page ${pages.length + 1}` }],
+                });
+                onPageIndex(pages.length);
+              }}
+              variant="secondary"
+              size="sm"
+            >
+              + Add another page
+            </Button>
+          )}
+          {pages.length > 1 && (
+            <button
+              type="button"
+              onClick={() => {
+                const next = pages.filter((_, i) => i !== pageIndex);
+                onLessonChange({ ...lesson, pages: next });
+                onPageIndex(Math.min(pageIndex, next.length - 1));
+              }}
+              className="min-h-[44px] rounded-full border-2 border-red-200 bg-red-50 px-4 py-2 text-sm font-extrabold text-red-700"
+            >
+              Remove this page
+            </button>
+          )}
         </div>
+      </OptionalDetails>
       </div>
-      </div>
-
-      <div className="kid-card grid items-start gap-3 sm:gap-4 lg:grid-cols-2">
-        <MediaUploader
-          type="image"
-          value={page.imageUrl ?? ""}
-          onChange={(imageUrl) => {
-            const patch = imageUrl ? { imageUrl, videoUrl: "" } : { imageUrl };
-            updatePage(patch, { type: lessonVisualMediaType({ ...page, ...patch }) });
-          }}
-          label="Lesson image — left panel (optional; replaces video)"
-        />
-        <MediaUploader
-          type="video"
-          value={page.videoUrl ?? ""}
-          onChange={(videoUrl) => {
-            const patch = videoUrl ? { videoUrl, imageUrl: "" } : { videoUrl };
-            updatePage(patch, { type: lessonVisualMediaType({ ...page, ...patch }) });
-          }}
-          label="Lesson video — left panel (optional; replaces image)"
-        />
-      </div>
-
-     
     </div>
   );
 }
@@ -735,7 +814,7 @@ export function StandaloneQuizEditor({
   const addQuestion = () => {
     const next: QuestionRow = {
       ...EMPTY_QUIZ_QUESTION,
-      id: `new-q-${Date.now()}`,
+      id: uid("new-q"),
       order: standaloneQuestions.length,
       options: ["", "", "", ""],
       optionEmojis: ["🐊", "🐊", "🐊", "😐"],
@@ -756,7 +835,7 @@ export function StandaloneQuizEditor({
           backLabel="← Chapters & lessons"
           saving={saving}
           onNext={onNext}
-          nextLabel="Save & continue →"
+          nextLabel="Next →"
           nextDisabled={lessons.length > 0 || standaloneQuestions.length === 0}
         />
       }
@@ -791,9 +870,26 @@ export function StandaloneQuizEditor({
               {standaloneQuestions.length === 1 ? "" : "s"}
             </p>
             <Button type="button" onClick={addQuestion} variant="primary" size="sm">
-              + Add quiz question
+              ➕ Add quiz question
             </Button>
           </div>
+
+          <BulkQuestionImport
+            onAdd={(parsed) => {
+              const startIndex = standaloneQuestions.length;
+              const newRows: QuestionRow[] = parsed.map((p, i) => ({
+                ...EMPTY_QUIZ_QUESTION,
+                id: uid("new-q"),
+                question: p.question,
+                options: p.options,
+                correctIndex: p.correctIndex,
+                optionEmojis: ["🐊", "🐊", "🐊", "😐"],
+                order: startIndex + i,
+              }));
+              onQuestionsChange((prev) => [...prev, ...newRows]);
+              setQuestionIndex(startIndex);
+            }}
+          />
 
           {standaloneQuestions.length === 0 ? (
             <div className="kid-card py-6 text-center sm:py-8">
@@ -836,6 +932,18 @@ export function StandaloneQuizEditor({
                     standaloneQuestions[Math.min(questionIndex, standaloneQuestions.length - 1)];
                   onQuestionsChange((prev) => prev.filter((question) => question.id !== current.id));
                   setQuestionIndex((index) => Math.max(0, index - 1));
+                }}
+                onDuplicate={() => {
+                  const current =
+                    standaloneQuestions[Math.min(questionIndex, standaloneQuestions.length - 1)];
+                  const clone: QuestionRow = { ...current, id: uid("new-q") };
+                  onQuestionsChange((prev) => {
+                    const pos = prev.findIndex((question) => question.id === current.id);
+                    const next = [...prev];
+                    next.splice(pos + 1, 0, clone);
+                    return next;
+                  });
+                  setQuestionIndex((index) => index + 1);
                 }}
               />
             </>
@@ -894,16 +1002,32 @@ export function SubjectContentEditor({
     onLessonsChange([
       {
         ...EMPTY_LESSON,
-        id: `new-${Date.now()}`,
+        id: uid("new"),
         topicTitle: name,
         topicEmoji: "📖",
         topicDescription: "",
         title: "New lesson",
-        slug: `lesson-${Date.now()}`,
+        slug: uid("lesson"),
         order: 0,
       },
     ]);
   }, [topics.length, lessons, quizQuestions, onLessonsChange]);
+
+  // A brand-new lesson's temp id gets replaced by the server's real id on first save.
+  // Track its slug (stable across that round trip) so we don't lose the "active" lesson.
+  const lastActiveLessonSlugRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!activeLessonId) return;
+    const stillPresent = lessons.find((l) => l.id === activeLessonId);
+    if (stillPresent) {
+      lastActiveLessonSlugRef.current = stillPresent.slug || null;
+      return;
+    }
+    const bySlug = lastActiveLessonSlugRef.current
+      ? lessons.find((l) => l.slug && l.slug === lastActiveLessonSlugRef.current)
+      : undefined;
+    if (bySlug) setActiveLessonId(bySlug.id);
+  }, [lessons, activeLessonId]);
 
   const activeLesson = lessons.find((l) => l.id === activeLessonId) ?? null;
   const lessonQuestions = activeLesson
@@ -912,7 +1036,7 @@ export function SubjectContentEditor({
 
   const addTopic = () => {
     const name = `Chapter ${topics.length + 1}`;
-    const id = `new-${Date.now()}`;
+    const id = uid("new");
     onLessonsChange([
       ...lessons,
       {
@@ -922,14 +1046,14 @@ export function SubjectContentEditor({
         topicEmoji: "📖",
         topicDescription: "",
         title: "New lesson",
-        slug: `lesson-${Date.now()}`,
+        slug: uid("lesson"),
         order: lessons.length,
       },
     ]);
   };
 
   const addLesson = (topicTitle: string, topicEmoji: string) => {
-    const id = `new-${Date.now()}`;
+    const id = uid("new");
     const topicDescription =
       lessons.find((lesson) => topicKey(lesson) === topicTitle)?.topicDescription || "";
     onLessonsChange([
@@ -941,7 +1065,7 @@ export function SubjectContentEditor({
         topicEmoji,
         topicDescription,
         title: "New lesson",
-        slug: `lesson-${Date.now()}`,
+        slug: uid("lesson"),
         badgeText: "1. NEW LESSON",
         mascotSpeech: "Hey there! Let's start this lesson.",
         order: lessons.length,
@@ -957,6 +1081,34 @@ export function SubjectContentEditor({
     setPageIndex(0);
     setQuizIndex(0);
     setView("play");
+  };
+
+  const duplicateTopic = (topicTitle: string) => {
+    const topicLessons = lessons.filter((l) => topicKey(l) === topicTitle);
+    if (topicLessons.length === 0) return;
+
+    const existingTitles = new Set(topics.map((t) => t.title));
+    let newTopicTitle = `${topicTitle} (copy)`;
+    let suffix = 2;
+    while (existingTitles.has(newTopicTitle)) {
+      newTopicTitle = `${topicTitle} (copy ${suffix})`;
+      suffix += 1;
+    }
+
+    const idMap = new Map<string, string>();
+    const clonedLessons: LessonRow[] = topicLessons.map((l) => {
+      const newId = uid("new");
+      idMap.set(l.id, newId);
+      return { ...l, id: newId, topicTitle: newTopicTitle, slug: uid("lesson") };
+    });
+    const clonedQuestions = quizQuestions
+      .filter((q) => q.lessonId && idMap.has(q.lessonId))
+      .map((q) => ({ ...q, id: uid("new-q"), lessonId: idMap.get(q.lessonId as string) as string }));
+
+    onLessonsChange([...lessons, ...clonedLessons]);
+    if (clonedQuestions.length > 0) {
+      onQuestionsChange((prev) => [...prev, ...clonedQuestions]);
+    }
   };
 
   const deleteTopic = (topicTitle: string) => {
@@ -989,12 +1141,34 @@ export function SubjectContentEditor({
     }
   };
 
+  const duplicateLesson = (lesson: LessonRow) => {
+    const id = uid("new");
+    const clonedQuestions = getLessonQuestions(quizQuestions, lesson.id).map((q) => ({
+      ...q,
+      id: uid("new-q"),
+      lessonId: id,
+    }));
+    onLessonsChange([
+      ...lessons,
+      {
+        ...lesson,
+        id,
+        title: lesson.title ? `${lesson.title} (copy)` : "New lesson",
+        slug: uid("lesson"),
+        order: lessons.length,
+      },
+    ]);
+    if (clonedQuestions.length > 0) {
+      onQuestionsChange((prev) => [...prev, ...clonedQuestions]);
+    }
+  };
+
   /* ─────────── CHAPTERS ─────────── */
   if (view === "topics") {
     return (
       <SubjectWizardChrome
         title={`${meta.emoji || "📚"} ${subjectTitle || "Subject"} chapters`}
-        subtitle="Open a chapter to see the lessons inside — same cards kids see on Subjects."
+        subtitle="Add chapters to organize your lessons — like folders in a book."
         breadcrumbs={[
           { label: "Subjects", onClick: onBackToSubject },
           { label: subjectTitle || "Subject" },
@@ -1011,7 +1185,7 @@ export function SubjectContentEditor({
                 setView("lessons");
               })
             }
-            nextLabel="Save & continue →"
+            nextLabel="Next →"
             nextDisabled={topics.length === 0}
           />
         }
@@ -1022,17 +1196,30 @@ export function SubjectContentEditor({
               key={t.lessons[0]?.id ?? t.title}
               className="kid-card relative text-left transition-transform hover:-translate-y-1"
             >
-              <button
-                type="button"
-                className="absolute right-2 top-2 z-10 min-h-[36px] rounded-full border border-red-200 bg-red-50 px-2.5 py-1 text-xs font-extrabold text-red-700 hover:bg-red-100 sm:right-3 sm:top-3 sm:min-h-[40px] sm:px-3 sm:py-1.5 sm:text-sm"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  deleteTopic(t.title);
-                }}
-              >
-                Delete
-              </button>
-              <div className="flex flex-col gap-2 pr-16 sm:flex-row sm:items-start sm:gap-3 sm:pr-20">
+              <div className="absolute right-2 top-2 z-10 flex gap-1.5 sm:right-3 sm:top-3">
+                <button
+                  type="button"
+                  title="Make a copy of this chapter, its lessons, and quizzes"
+                  className="min-h-[36px] rounded-full border border-[#e9d5ff] bg-[#faf5ff] px-2.5 py-1 text-xs font-extrabold text-[var(--kid-purple)] hover:bg-[#f3e8ff] sm:min-h-[40px] sm:px-3 sm:py-1.5 sm:text-sm"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    duplicateTopic(t.title);
+                  }}
+                >
+                  📋 Duplicate
+                </button>
+                <button
+                  type="button"
+                  className="min-h-[36px] rounded-full border border-red-200 bg-red-50 px-2.5 py-1 text-xs font-extrabold text-red-700 hover:bg-red-100 sm:min-h-[40px] sm:px-3 sm:py-1.5 sm:text-sm"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    deleteTopic(t.title);
+                  }}
+                >
+                  🗑️ Delete
+                </button>
+              </div>
+              <div className="flex flex-col gap-2 pt-9 sm:flex-row sm:items-start sm:gap-3 sm:pt-10">
                 <input
                   value={t.emoji}
                   onChange={(e) => {
@@ -1049,13 +1236,11 @@ export function SubjectContentEditor({
                 <div className="min-w-0 flex-1 space-y-2 sm:space-y-2.5">
                   <label className="block">
                     <span className="text-xs font-bold text-[var(--kid-muted)] sm:text-sm">Chapter name</span>
-                    <span
-                      className={`mt-0.5 block text-[0.65rem] font-bold sm:text-xs ${
-                        isOverWordLimit(t.title, L.topicTitle) ? "text-red-600" : "text-[var(--kid-muted)]"
-                      }`}
-                    >
-                      {wordCountLabel(t.title, L.topicTitle)}
-                    </span>
+                    {isOverWordLimit(t.title, L.topicTitle) && (
+                      <span className="mt-0.5 block text-xs font-bold text-red-600">
+                        {wordCountLabel(t.title, L.topicTitle)} — shorten the name
+                      </span>
+                    )}
                     <input
                       value={t.title}
                       onChange={(e) => {
@@ -1073,17 +1258,13 @@ export function SubjectContentEditor({
                   </label>
                   <label className="block">
                     <span className="text-xs font-bold text-[var(--kid-muted)] sm:text-sm">
-                      Chapter description
+                      What&apos;s in this chapter?
                     </span>
-                    <span
-                      className={`mt-0.5 block text-[0.65rem] font-bold sm:text-xs ${
-                        isOverWordLimit(t.description, L.topicDescription)
-                          ? "text-red-600"
-                          : "text-[var(--kid-muted)]"
-                      }`}
-                    >
-                      {wordCountLabel(t.description, L.topicDescription)}
-                    </span>
+                    {isOverWordLimit(t.description, L.topicDescription) && (
+                      <span className="mt-0.5 block text-xs font-bold text-red-600">
+                        {wordCountLabel(t.description, L.topicDescription)} — shorten the description
+                      </span>
+                    )}
                     <textarea
                       value={t.description}
                       onChange={(e) => {
@@ -1105,9 +1286,9 @@ export function SubjectContentEditor({
                       setActiveTopic(t.title);
                       setView("lessons");
                     }}
-                    className="min-h-[40px] text-xs font-extrabold text-[var(--kid-purple)] sm:min-h-[44px] sm:text-sm"
+                    className="min-h-[40px] rounded-full border-2 border-[#e9d5ff] bg-[#faf5ff] px-4 py-2 text-xs font-extrabold text-[var(--kid-purple)] sm:min-h-[44px] sm:text-sm"
                   >
-                    Edit {t.lessons.length} lesson{t.lessons.length === 1 ? "" : "s"} →
+                    Open chapter →
                   </button>
                 </div>
               </div>
@@ -1136,7 +1317,7 @@ export function SubjectContentEditor({
     return (
       <SubjectWizardChrome
         title={`${topicEmoji} ${activeTopic}`}
-        subtitle="Tap a lesson to edit the play page (image, text, audio) and quiz."
+        subtitle="Add lessons inside this chapter. Each lesson ends with a quiz."
         breadcrumbs={[
           { label: "Subjects", onClick: onBackToSubject },
           { label: subjectTitle || "Subject", onClick: () => setView("topics") },
@@ -1153,7 +1334,7 @@ export function SubjectContentEditor({
                 openLesson(topicLessons[0]);
               })
             }
-            nextLabel="Save & continue →"
+            nextLabel="Next →"
             nextDisabled={topicLessons.length === 0}
           />
         }
@@ -1164,29 +1345,55 @@ export function SubjectContentEditor({
               key={lesson.id}
               className="kid-card relative text-left transition-transform hover:-translate-y-1"
             >
-              <button
-                type="button"
-                className="absolute right-2 top-2 z-10 min-h-[36px] rounded-full border border-red-200 bg-red-50 px-2.5 py-1 text-xs font-extrabold text-red-700 hover:bg-red-100 sm:right-3 sm:top-3 sm:min-h-[40px] sm:px-3 sm:py-1.5 sm:text-sm"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  deleteLesson(lesson);
-                }}
-              >
-                Delete
-              </button>
+              <div className="absolute right-2 top-2 z-10 flex gap-1.5 sm:right-3 sm:top-3">
+                <button
+                  type="button"
+                  title="Make a copy of this lesson, then edit it"
+                  className="min-h-[36px] rounded-full border border-[#e9d5ff] bg-[#faf5ff] px-2.5 py-1 text-xs font-extrabold text-[var(--kid-purple)] hover:bg-[#f3e8ff] sm:min-h-[40px] sm:px-3 sm:py-1.5 sm:text-sm"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    duplicateLesson(lesson);
+                  }}
+                >
+                  📋 Duplicate
+                </button>
+                <button
+                  type="button"
+                  className="min-h-[36px] rounded-full border border-red-200 bg-red-50 px-2.5 py-1 text-xs font-extrabold text-red-700 hover:bg-red-100 sm:min-h-[40px] sm:px-3 sm:py-1.5 sm:text-sm"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    deleteLesson(lesson);
+                  }}
+                >
+                  🗑️ Delete
+                </button>
+              </div>
               <button type="button" onClick={() => openLesson(lesson)} className="w-full text-left">
-                <div className="flex flex-col gap-2 pr-16 sm:flex-row sm:items-start sm:gap-3 sm:pr-20">
+                <div className="flex flex-col gap-2 pr-2 sm:flex-row sm:items-start sm:gap-3 sm:pr-2 pt-9 sm:pt-10">
                   <span className="text-2xl sm:text-3xl" aria-hidden>
                     ⚖️
                   </span>
                   <div className="min-w-0 flex-1">
-                    <h2 className="game-font text-base font-bold text-[var(--kid-text)] sm:text-lg md:text-xl">
-                      {lesson.title || "Untitled lesson"}
-                    </h2>
-                    <p className="mt-1 text-xs font-semibold text-[var(--kid-muted)] sm:text-sm">
-                      Greater than, less than & equal to
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h2 className="game-font text-base font-bold text-[var(--kid-text)] sm:text-lg md:text-xl">
+                        {lesson.title || "Untitled lesson"}
+                      </h2>
+                      {lessonHasAssessment(quizQuestions, lesson.id) ? (
+                        <span className="kid-pill border border-[#86efac] bg-[#f0fdf4] text-[10px] font-extrabold text-[#166534] sm:text-xs">
+                          ✅ Ready
+                        </span>
+                      ) : (
+                        <span className="kid-pill border border-[#fde68a] bg-[#fefce8] text-[10px] font-extrabold text-[#92400e] sm:text-xs">
+                          ⚠️ Needs a quiz
+                        </span>
+                      )}
+                    </div>
+                    <p className="mt-1 text-xs font-semibold text-[var(--kid-muted)] sm:text-sm line-clamp-2">
+                      {lesson.mascotSpeech?.trim() ||
+                        stripHtml(pagePreviewText(lesson)).slice(0, 80) ||
+                        "Tap to add lesson content"}
                     </p>
-                    <p className="mt-2 text-xs font-extrabold text-[#ea580c] sm:mt-3 sm:text-sm">Start lesson →</p>
+                    <p className="mt-2 text-xs font-extrabold text-[#ea580c] sm:mt-3 sm:text-sm">Open lesson →</p>
                   </div>
                 </div>
               </button>
@@ -1201,7 +1408,7 @@ export function SubjectContentEditor({
             <span className="text-2xl sm:text-3xl">＋</span>
             <p className="game-font mt-2 text-base font-bold text-[var(--kid-text)] sm:mt-3 sm:text-lg md:text-xl">Add lesson</p>
             <p className="mt-1 text-xs font-semibold text-[var(--kid-muted)] sm:text-sm">
-              Like Comparing Numbers — opens the play-page editor
+              Opens a simple step-by-step form
             </p>
           </button>
         </div>
@@ -1226,8 +1433,8 @@ export function SubjectContentEditor({
       title={view === "play" ? activeLesson.title || "Lesson" : "Quiz"}
       subtitle={
         view === "play"
-          ? "Same play card kids see — edit each field, save, then open quiz."
-          : "Same quiz card kids see after the lesson — add questions with emoji options."
+          ? "Answer one question at a time — we build the student screen for you."
+          : "Add at least one question so students can play after the lesson."
       }
       breadcrumbs={[
         { label: "Subjects", onClick: onBackToSubject },
@@ -1250,21 +1457,19 @@ export function SubjectContentEditor({
               setView("lessons");
             }
           }}
-          backLabel={view === "quiz" ? "← Lesson" : "← Lessons"}
+          backLabel={view === "quiz" ? "← Back to lesson" : "← Back to lessons"}
           saving={saving}
           onNext={
             view === "play"
               ? () => void runAfterSave(onSave, () => setView("quiz"))
               : undefined
           }
-          nextLabel="Save & continue →"
+          nextLabel={view === "play" ? "Next: Add quiz →" : undefined}
           extra={
             <button
               type="button"
               onClick={() => {
-                if (
-                  window.confirm("Delete this lesson and its quiz questions?")
-                ) {
+                if (window.confirm("Delete this lesson and its quiz questions?")) {
                   onLessonsChange(lessons.filter((l) => l.id !== activeLesson.id));
                   onQuestionsChange(quizQuestions.filter((q) => q.lessonId !== activeLesson.id));
                   setActiveLessonId(null);
@@ -1281,6 +1486,7 @@ export function SubjectContentEditor({
     >
       {view === "play" && (
         <PlayLayoutEditor
+          key={activeLesson.id}
           lesson={activeLesson}
           pageIndex={pageIndex}
           onPageIndex={setPageIndex}
@@ -1304,7 +1510,7 @@ export function SubjectContentEditor({
               onClick={() => {
                 const next: QuestionRow = {
                   ...EMPTY_QUIZ_QUESTION,
-                  id: `new-q-${Date.now()}`,
+                  id: uid("new-q"),
                   lessonId: activeLesson.id,
                   order: lessonQuestions.length,
                   options: ["", "", "", ""],
@@ -1314,16 +1520,34 @@ export function SubjectContentEditor({
                 setQuizIndex(lessonQuestions.length);
               }}
             >
-              + Add question
+              ➕ Add question
             </Button>
           </div>
+
+          <BulkQuestionImport
+            onAdd={(parsed) => {
+              const startIndex = lessonQuestions.length;
+              const newRows: QuestionRow[] = parsed.map((p, i) => ({
+                ...EMPTY_QUIZ_QUESTION,
+                id: uid("new-q"),
+                lessonId: activeLesson.id,
+                question: p.question,
+                options: p.options,
+                correctIndex: p.correctIndex,
+                optionEmojis: ["🐊", "🐊", "🐊", "😐"],
+                order: startIndex + i,
+              }));
+              onQuestionsChange((prev) => [...prev, ...newRows]);
+              setQuizIndex(startIndex);
+            }}
+          />
 
           {lessonQuestions.length === 0 ? (
             <div className="kid-card py-6 text-center sm:py-8">
               <p className="text-4xl sm:text-5xl">🎯</p>
               <p className="game-font mt-3 text-lg font-bold sm:text-xl md:text-2xl">No quiz questions yet</p>
               <p className="mt-2 text-xs font-semibold text-[var(--kid-muted)] sm:text-sm">
-                Add questions with emoji options and a hint — just like the play quiz.
+                Tap “Add question” and fill in the question, four answers, and pick the correct one.
               </p>
             </div>
           ) : (
@@ -1358,6 +1582,17 @@ export function SubjectContentEditor({
                   const id = lessonQuestions[Math.min(quizIndex, lessonQuestions.length - 1)].id;
                   onQuestionsChange((prev) => prev.filter((q) => q.id !== id));
                   setQuizIndex(0);
+                }}
+                onDuplicate={() => {
+                  const current = lessonQuestions[Math.min(quizIndex, lessonQuestions.length - 1)];
+                  const clone: QuestionRow = { ...current, id: uid("new-q") };
+                  onQuestionsChange((prev) => {
+                    const pos = prev.findIndex((q) => q.id === current.id);
+                    const next = [...prev];
+                    next.splice(pos + 1, 0, clone);
+                    return next;
+                  });
+                  setQuizIndex((index) => index + 1);
                 }}
               />
             </>

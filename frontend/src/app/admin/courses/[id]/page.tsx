@@ -168,11 +168,14 @@ export default function CourseEditorPage() {
     nextQuestions: QuestionRow[],
     options?: { publishedOverride?: boolean },
   ) => {
-    const nextPublished = options?.publishedOverride ?? published;
+    let nextPublished = options?.publishedOverride ?? published;
     const structureCheck = canPublishCourse(nextLessons, nextQuestions);
+    // Never block saving mid-edit — a subject with an incomplete lesson just goes
+    // offline automatically until it's finished, instead of trapping the teacher.
+    let autoUnpublished = false;
     if (nextPublished && !structureCheck.valid) {
-      setMessage({ type: "error", text: structureCheck.error ?? "Invalid course structure." });
-      return false;
+      nextPublished = false;
+      autoUnpublished = true;
     }
 
     const limitCheck = validateCourseContent(nextLessons, nextQuestions);
@@ -255,6 +258,14 @@ export default function CourseEditorPage() {
           captureCurrentSnapshot({ lessons: nextLessons, quizQuestions: nextQuestions }),
         );
       }
+      setMessage(
+        autoUnpublished
+          ? {
+              type: "error",
+              text: `${structureCheck.error ?? "This lesson needs a quiz."} We paused "Ready for students" until it's finished — turn it back on when you're done.`,
+            }
+          : { type: "success", text: "Saved to server." },
+      );
       return true;
     }
     setMessage({ type: "error", text: data.error ?? "Failed to save changes." });
@@ -263,11 +274,7 @@ export default function CourseEditorPage() {
 
   const handleSave = async (): Promise<boolean> => {
     if (!isDirty) return true;
-    const ok = await persistCourse(lessons, quizQuestions);
-    if (ok) {
-      setMessage({ type: "success", text: "Saved to server." });
-    }
-    return ok;
+    return persistCourse(lessons, quizQuestions);
   };
 
   useEffect(() => {
@@ -421,7 +428,7 @@ export default function CourseEditorPage() {
               <span className="status-pill status-pill--warning">Unsaved changes</span>
             ) : (
               <span className="status-pill status-pill--success">
-                All saved{lastSavedAt ? ` · ${lastSavedAt}` : ""}
+                Saved ✓{lastSavedAt ? ` · ${lastSavedAt}` : ""}
               </span>
             )}
             <label className="theme-checkbox">
@@ -430,10 +437,10 @@ export default function CourseEditorPage() {
                 checked={published}
                 onChange={(e) => handlePublishToggle(e.target.checked)}
               />
-              Published
+              Ready for students
             </label>
             <Button onClick={() => void handleSave()} disabled={saving || !isDirty} className="min-h-[44px] !text-sm">
-              {saving ? "Saving..." : "Save now"}
+              {saving ? "Saving..." : "Save"}
             </Button>
           </div>
         </div>
@@ -441,9 +448,9 @@ export default function CourseEditorPage() {
         <div className="mt-3 flex flex-wrap items-center gap-2">
           {(
             [
-              { id: "subject" as const, label: "1. Subject", shortLabel: "Subject" },
-              { id: "build" as const, label: "2. Chapters → Lessons → Quiz", shortLabel: "Content" },
-              { id: "invites" as const, label: `3. Learners (${invitations.length})`, shortLabel: "Learners" },
+              { id: "subject" as const, label: "1. Name subject", shortLabel: "Subject" },
+              { id: "build" as const, label: "2. Build content", shortLabel: "Build" },
+              { id: "invites" as const, label: `3. Invite students (${invitations.length})`, shortLabel: "Students" },
             ] as const
           ).map((step, index) => (
             <div key={step.id} className="flex items-center gap-2">
@@ -470,7 +477,7 @@ export default function CourseEditorPage() {
         </div>
 
         <p className="mt-2 text-xs font-semibold text-[var(--text-muted)]">
-          Your work is stored on the server when you click Save now or Save &amp; continue. Leaving this page with unsaved changes will show a warning.
+          We save your work when you tap Next or Save. If you leave with unsaved changes, we&apos;ll warn you.
         </p>
       </div>
 
@@ -498,7 +505,7 @@ export default function CourseEditorPage() {
         <Tabs
           tabs={[
             { id: "content" as const, label: "Content" },
-            { id: "invites" as const, label: `Learners (${invitations.length})` },
+            { id: "invites" as const, label: `Students (${invitations.length})` },
           ]}
           active={tab}
           onChange={(t) => {
@@ -514,7 +521,9 @@ export default function CourseEditorPage() {
             title={title}
             description={description}
             meta={subjectMeta}
-            lessonCount={lessons.length}
+            chapterCount={
+              new Set(lessons.map((l) => (l.topicTitle?.trim() ? l.topicTitle.trim() : "Chapter"))).size
+            }
             onTitleChange={setTitle}
             onDescriptionChange={setDescription}
             onMetaChange={setSubjectMeta}

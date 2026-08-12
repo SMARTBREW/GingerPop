@@ -181,11 +181,11 @@ export default function TeacherDashboardPage() {
               Hi {firstName}! 👋
             </h1>
             <p className="mt-2 max-w-xl text-base font-semibold text-[var(--kid-muted)]">
-              Build subjects with chapters and lessons, or create a standalone quiz to reference and share.
+              Create a subject with chapters, lessons, and quizzes — we guide you step by step.
             </p>
             <div className="mt-6 flex flex-wrap gap-3">
               <Button href="#create-course" variant="primary" size="sm">
-                Create a subject →
+                Create a new subject →
               </Button>
             </div>
           </section>
@@ -196,7 +196,7 @@ export default function TeacherDashboardPage() {
               <p className="game-font mt-1 text-3xl font-bold stat-value--primary">{stats.total}</p>
             </div>
             <div className="kid-card p-5 text-center">
-              <p className="text-xs font-extrabold uppercase tracking-wide text-[var(--kid-muted)]">Published</p>
+              <p className="text-xs font-extrabold uppercase tracking-wide text-[var(--kid-muted)]">Ready for students</p>
               <p className="game-font mt-1 text-3xl font-bold stat-value--success">{stats.published}</p>
             </div>
             <div className="kid-card p-5 text-center">
@@ -210,13 +210,13 @@ export default function TeacherDashboardPage() {
           </div>
 
           <section id="create-course" className="kid-card mb-8 p-6 sm:p-8">
-            <h2 className="game-font text-2xl font-bold text-[var(--kid-text)]">Quick start</h2>
+            <h2 className="game-font text-2xl font-bold text-[var(--kid-text)]">Start here</h2>
             <p className="mt-1 text-sm font-semibold text-[var(--kid-muted)]">
-              Name a subject (like Maths), then add topics, lessons, images, audio, and quiz.
+              Type a subject name (like Maths). We&apos;ll walk you through chapters, lessons, and quizzes.
             </p>
             <form onSubmit={handleCreate} className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-end">
               <label className="block flex-1">
-                <span className="mb-1.5 block text-sm font-bold text-[var(--kid-text)]">Subject title</span>
+                <span className="mb-1.5 block text-sm font-bold text-[var(--kid-text)]">Subject name</span>
                 <input
                   type="text"
                   value={newTitle}
@@ -230,16 +230,20 @@ export default function TeacherDashboardPage() {
                 {creating ? "Creating..." : "Create subject"}
               </Button>
             </form>
-            <div className="my-6 border-t border-[var(--border)]" />
+            <details className="mt-6">
+              <summary className="cursor-pointer text-sm font-bold text-[var(--kid-purple)]">
+                Or create a quick quiz only (advanced)
+              </summary>
+              <div className="mt-4 border-t border-[var(--border)] pt-4">
             <h3 className="game-font text-xl font-bold text-[var(--kid-text)]">
-              Create standalone quiz
+              Quick quiz
             </h3>
             <p className="mt-1 text-sm font-semibold text-[var(--kid-muted)]">
-              Create questions, select a lesson as the reference, then share the quiz independently.
+              A quiz without a full subject — for practice or sharing on its own.
             </p>
             <form onSubmit={handleCreateQuiz} className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-end">
               <label className="block flex-1">
-                <span className="mb-1.5 block text-sm font-bold text-[var(--kid-text)]">Quiz title</span>
+                <span className="mb-1.5 block text-sm font-bold text-[var(--kid-text)]">Quiz name</span>
                 <input
                   value={newQuizTitle}
                   onChange={(e) => setNewQuizTitle(e.target.value)}
@@ -249,9 +253,11 @@ export default function TeacherDashboardPage() {
                 />
               </label>
               <Button type="submit" disabled={creatingQuiz} variant="secondary" size="sm" className="shrink-0">
-                {creatingQuiz ? "Creating..." : "Create standalone quiz"}
+                {creatingQuiz ? "Creating..." : "Create quick quiz"}
               </Button>
             </form>
+              </div>
+            </details>
           </section>
 
           <section id="all-courses">
@@ -300,7 +306,7 @@ export default function TeacherDashboardPage() {
                             course.published ? "status-pill--success" : "status-pill--warning"
                           } status-pill`}
                         >
-                          {course.published ? "Published" : "Draft"}
+                          {course.published ? "Ready" : "Draft"}
                         </span>
                         <p className="text-sm font-extrabold text-[var(--kid-purple)]">
                           {course.lessonCount} lessons · {course.quizCount} questions

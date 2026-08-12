@@ -18,7 +18,7 @@ interface SubjectWizardChromeProps {
 }
 
 export function SubjectWizardChrome({
-  pill = "📖 Choose your adventure — editor",
+  pill = "Step-by-step builder",
   title,
   subtitle,
   breadcrumbs,
@@ -83,7 +83,7 @@ export function WizardStepFooter({
   backLabel = "← Back",
   saving,
   onNext,
-  nextLabel = "Save & continue →",
+  nextLabel = "Next →",
   nextDisabled,
   extra,
 }: WizardStepFooterProps) {
