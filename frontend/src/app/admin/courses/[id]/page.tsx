@@ -14,9 +14,11 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Spinner } from "@/components/ui/Spinner";
 import { SubjectContentEditor } from "@/components/admin/SubjectContentEditor";
 import { SubjectSetupStep } from "@/components/admin/SubjectSetupStep";
+import { ClassInsights } from "@/components/admin/ClassInsights";
 import { canPublishCourse } from "@/lib/course-rules";
 import { validateCourseContent } from "@/lib/content-limits";
 import { buildCourseSnapshot, snapshotFromApiCourse } from "@/lib/course-snapshot";
+import { takeAiOutline, type SubjectPack } from "@/lib/ai-generate";
 import { usePagination } from "@/lib/use-pagination";
 import {
   CourseQuizQuestion,
@@ -72,6 +74,7 @@ export default function CourseEditorPage() {
   const [message, setMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
   const [savedSnapshot, setSavedSnapshot] = useState<string | null>(null);
   const [lastSavedAt, setLastSavedAt] = useState<string | null>(null);
+  const [pendingOutline, setPendingOutline] = useState<SubjectPack | null>(null);
 
   const applyCoursePayload = useCallback(
     (course: {
@@ -161,12 +164,18 @@ export default function CourseEditorPage() {
     loadCourse();
   }, [loadCourse]);
 
+  useEffect(() => {
+    if (!id) return;
+    const stored = takeAiOutline(id);
+    if (stored) setPendingOutline(stored);
+  }, [id]);
+
   const publishCheck = canPublishCourse(lessons, quizQuestions);
 
   const persistCourse = async (
     nextLessons: LessonRow[],
     nextQuestions: QuestionRow[],
-    options?: { publishedOverride?: boolean },
+    options?: { publishedOverride?: boolean; silent?: boolean },
   ) => {
     let nextPublished = options?.publishedOverride ?? published;
     const structureCheck = canPublishCourse(nextLessons, nextQuestions);
@@ -180,23 +189,40 @@ export default function CourseEditorPage() {
 
     const limitCheck = validateCourseContent(nextLessons, nextQuestions);
     if (!limitCheck.valid) {
-      setMessage({ type: "error", text: limitCheck.error });
+      // Silent (autosave) skips are fine here — the field itself already shows a red
+      // "too long" hint as the teacher types, so we don't need to interrupt with a banner.
+      if (!options?.silent) setMessage({ type: "error", text: limitCheck.error });
       return false;
     }
 
+    // Freeze exactly what we're about to send. If the teacher keeps typing while this
+    // request is in flight, we can tell (by comparing snapshots below) and avoid
+    // clobbering their newer edits with this now-slightly-stale response.
+    const requestTitle = title;
+    const requestDescription = description;
+    const requestSubjectMeta = subjectMeta;
+    const preSaveSnapshot = captureCurrentSnapshot({
+      title: requestTitle,
+      description: requestDescription,
+      published: nextPublished,
+      subjectMeta: requestSubjectMeta,
+      lessons: nextLessons,
+      quizQuestions: nextQuestions,
+    });
+
     setSaving(true);
-    setMessage(null);
+    if (!options?.silent) setMessage(null);
     const res = await fetch(`/api/courses/${id}`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        title,
-        description,
+        title: requestTitle,
+        description: requestDescription,
         published: nextPublished,
-        emoji: subjectMeta.emoji,
-        color: subjectMeta.color,
-        accent: subjectMeta.accent,
-        slug: subjectMeta.slug,
+        emoji: requestSubjectMeta.emoji,
+        color: requestSubjectMeta.color,
+        accent: requestSubjectMeta.accent,
+        slug: requestSubjectMeta.slug,
         lessons: nextLessons.map((l, idx) => ({
           id: l.id,
           type: l.type || "text",
@@ -249,25 +275,32 @@ export default function CourseEditorPage() {
     if (res.ok) {
       setLastSavedAt(new Date().toLocaleTimeString());
       const fresh = await fetch(`/api/courses/${id}`).then((r) => r.json());
-      if (!fresh.error) {
+      // Did the teacher keep editing while this request was in flight? If so, applying
+      // the server's response now would silently overwrite whatever they just typed.
+      const editedDuringSave = captureCurrentSnapshot() !== preSaveSnapshot;
+      if (!fresh.error && !editedDuringSave) {
         applyCoursePayload(fresh.course);
         setSavedSnapshot(snapshotFromApiCourse(fresh.course));
         setInvitations(fresh.invitations ?? []);
       } else {
-        setSavedSnapshot(
-          captureCurrentSnapshot({ lessons: nextLessons, quizQuestions: nextQuestions }),
-        );
+        // Keep whatever's on screen as-is; just record that this version made it to the
+        // server so "Unsaved changes" reflects only what happened after. The next
+        // autosave tick (a couple seconds away) picks up anything newer.
+        setSavedSnapshot(preSaveSnapshot);
+        if (!fresh.error) setInvitations(fresh.invitations ?? []);
       }
-      setMessage(
-        autoUnpublished
-          ? {
-              type: "error",
-              text: `${structureCheck.error ?? "This lesson needs a quiz."} We paused "Ready for students" until it's finished — turn it back on when you're done.`,
-            }
-          : { type: "success", text: "Saved to server." },
-      );
+      if (autoUnpublished) {
+        setMessage({
+          type: "error",
+          text: `${structureCheck.error ?? "This lesson needs a quiz."} We paused "Ready for students" until it's finished — turn it back on when you're done.`,
+        });
+      } else if (!options?.silent) {
+        setMessage({ type: "success", text: "Saved to server." });
+      }
       return true;
     }
+    // Real failures (network, server error) are worth surfacing even during a silent
+    // autosave — this is the one case silence would actually hide a problem.
     setMessage({ type: "error", text: data.error ?? "Failed to save changes." });
     return false;
   };
@@ -276,6 +309,18 @@ export default function CourseEditorPage() {
     if (!isDirty) return true;
     return persistCourse(lessons, quizQuestions);
   };
+
+  // Autosave: after ~1.8s of no further edits, save quietly in the background so
+  // teachers never have to remember to click Save. Resets on every keystroke/change, and
+  // stays out of the way while an explicit save (or a previous autosave) is in flight.
+  useEffect(() => {
+    if (saving || !isDirty) return;
+    const timer = setTimeout(() => {
+      void persistCourse(lessons, quizQuestions, { silent: true });
+    }, 1800);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lessons, quizQuestions, title, description, published, subjectMeta, isDirty, saving]);
 
   useEffect(() => {
     const onBeforeUnload = (event: BeforeUnloadEvent) => {
@@ -425,7 +470,7 @@ export default function CourseEditorPage() {
             {saving ? (
               <span className="status-pill status-pill--saving">Saving…</span>
             ) : isDirty ? (
-              <span className="status-pill status-pill--warning">Unsaved changes</span>
+              <span className="status-pill status-pill--warning">Saving soon…</span>
             ) : (
               <span className="status-pill status-pill--success">
                 Saved ✓{lastSavedAt ? ` · ${lastSavedAt}` : ""}
@@ -477,7 +522,7 @@ export default function CourseEditorPage() {
         </div>
 
         <p className="mt-2 text-xs font-semibold text-[var(--text-muted)]">
-          We save your work when you tap Next or Save. If you leave with unsaved changes, we&apos;ll warn you.
+          We save automatically as you type — no need to remember. The Save button is just there if you want it instantly.
         </p>
       </div>
 
@@ -521,6 +566,7 @@ export default function CourseEditorPage() {
             title={title}
             description={description}
             meta={subjectMeta}
+            initialPack={pendingOutline}
             chapterCount={
               new Set(lessons.map((l) => (l.topicTitle?.trim() ? l.topicTitle.trim() : "Chapter"))).size
             }
@@ -528,6 +574,7 @@ export default function CourseEditorPage() {
             onDescriptionChange={setDescription}
             onMetaChange={setSubjectMeta}
             saving={saving}
+            onOutlineReady={setPendingOutline}
             onNext={async () => {
               const ok = await handleSave();
               if (ok) setSetupPhase("build");
@@ -547,12 +594,16 @@ export default function CourseEditorPage() {
             onQuestionsChange={setQuizQuestions}
             onSave={handleSave}
             saving={saving}
+            pendingOutline={pendingOutline}
+            onOutlineConsumed={() => setPendingOutline(null)}
             onBackToSubject={() => void goToStep("subject")}
           />
         )}
 
         {tab === "invites" && (
           <div className="space-y-6">
+            <ClassInsights courseId={id} invitationCount={invitations.length} />
+
             <Card>
               <CardHeader
                 title="Invite learners"

@@ -128,13 +128,16 @@ router.post("/", async (req: Request, res: Response) => {
   if ("error" in auth) return sendAuthError(res, auth);
 
   try {
-    const { title, description } = req.body;
+    const { title, description, emoji, color, accent } = req.body;
     if (!title?.trim()) return jsonError(res, "Title is required");
 
     await connectDB();
     const course = await Course.create({
       title: title.trim(),
       description: description?.trim(),
+      emoji: typeof emoji === "string" ? emoji.trim() : undefined,
+      color: typeof color === "string" ? color.trim() : undefined,
+      accent: typeof accent === "string" ? accent.trim() : undefined,
       adminId: auth.admin.id,
       lessons: [],
       quizQuestions: [],
@@ -196,6 +199,108 @@ router.get("/:id", async (req: Request, res: Response) => {
       inviteLink: `${getAppUrl()}/learn/${inv.token}`,
       token: inv.token,
     })),
+  });
+});
+
+/**
+ * Class insights for a course: completion/score aggregates plus per-question item
+ * analysis (which questions the class is actually struggling with), computed from the
+ * answers already recorded on each Invitation. No new data model needed — this is a
+ * reporting layer on data the app already collects.
+ */
+router.get("/:id/analytics", async (req: Request, res: Response) => {
+  const auth = await requireAdmin(req);
+  if ("error" in auth) return sendAuthError(res, auth);
+
+  const { id } = req.params;
+  await connectDB();
+
+  const course = await Course.findById(id);
+  if (!course) return jsonError(res, "Course not found", 404);
+  if (!canManageCourse(auth.admin, course.adminId.toString())) return unauthorized(res);
+
+  const invitations = await Invitation.find({ courseId: id });
+
+  const total = invitations.length;
+  const completed = invitations.filter((inv) => inv.phase === "completed").length;
+  const started = invitations.filter(
+    (inv) => inv.phase !== "completed" && (inv.answers.length > 0 || inv.completedLessonIds.length > 0),
+  ).length;
+  const notStarted = Math.max(0, total - completed - started);
+
+  const scored = invitations.filter((inv) => inv.maxScore > 0);
+  const averageScorePercent = scored.length
+    ? Math.round(
+        (scored.reduce((sum, inv) => sum + inv.score / inv.maxScore, 0) / scored.length) * 100,
+      )
+    : null;
+
+  const buckets = [
+    { label: "0–40%", min: 0, max: 40, count: 0 },
+    { label: "41–60%", min: 41, max: 60, count: 0 },
+    { label: "61–80%", min: 61, max: 80, count: 0 },
+    { label: "81–100%", min: 81, max: 100, count: 0 },
+  ];
+  for (const inv of scored) {
+    const pct = Math.round((inv.score / inv.maxScore) * 100);
+    const bucket = buckets.find((b) => pct >= b.min && pct <= b.max) ?? buckets[buckets.length - 1];
+    bucket.count += 1;
+  }
+
+  const lessonTitleById = new Map(course.lessons.map((l: ILesson) => [l._id.toString(), l.title]));
+  const topicByLessonId = new Map(course.lessons.map((l: ILesson) => [l._id.toString(), l.topicTitle || ""]));
+
+  const questionStats = new Map<string, { attempts: number; correct: number }>();
+  for (const inv of invitations) {
+    for (const ans of inv.answers) {
+      const qid = ans.questionId.toString();
+      const stat = questionStats.get(qid) ?? { attempts: 0, correct: 0 };
+      stat.attempts += 1;
+      if (ans.correct) stat.correct += 1;
+      questionStats.set(qid, stat);
+    }
+  }
+
+  interface QuestionStatRow {
+    id: string;
+    question: string;
+    lessonTitle: string | null;
+    topicTitle: string | null;
+    attempts: number;
+    correctRate: number | null;
+    weak: boolean;
+  }
+
+  const allQuestionRows: QuestionStatRow[] = course.quizQuestions.map((q: ICourseQuizQuestion) => {
+    const stat = questionStats.get(q._id.toString());
+    const attempts = stat?.attempts ?? 0;
+    const correctRate = attempts > 0 ? Math.round(((stat?.correct ?? 0) / attempts) * 100) : null;
+    return {
+      id: q._id.toString(),
+      question: q.question,
+      lessonTitle: q.lessonId ? lessonTitleById.get(q.lessonId.toString()) ?? null : null,
+      topicTitle: q.lessonId ? topicByLessonId.get(q.lessonId.toString()) ?? null : null,
+      attempts,
+      correctRate,
+      weak: attempts >= 3 && correctRate !== null && correctRate < 60,
+    };
+  });
+
+  const questions = allQuestionRows
+    .filter((q) => q.attempts > 0)
+    .sort((a, b) => (a.correctRate ?? 100) - (b.correctRate ?? 100));
+
+  return jsonOk(res, {
+    totals: {
+      invited: total,
+      completed,
+      started,
+      notStarted,
+      completionRate: total ? Math.round((completed / total) * 100) : 0,
+    },
+    averageScorePercent,
+    scoreDistribution: buckets.map(({ label, count }) => ({ label, count })),
+    questions,
   });
 });
 

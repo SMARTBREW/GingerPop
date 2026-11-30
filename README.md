@@ -104,3 +104,25 @@ Configure Cloudinary in `.env`:
 CLOUDINARY_URL=cloudinary://api_key:api_secret@cloud_name
 ```
 
+## AI-assisted content generation
+
+Teachers can get AI help at every step of creating a subject — not only a one-off
+generate button. Type a subject name and AI suggests the description, icon, color,
+chapters, and lesson titles. Open a chapter and it suggests the rest. Open a lesson
+or quiz and it can write the content from names you already typed.
+
+Configure in `.env`:
+
+```bash
+MISTRAL_API_KEY=...          # preferred
+OPENAI_API_KEY=sk-...        # fallback if Mistral is not set
+AI_MODEL=mistral-small-latest   # optional; this is the default with Mistral
+```
+
+Since this is a kids' education app, every generation is checked twice against the
+active provider's Moderation API — once on the teacher's typed topic, once on the drafted
+text — before anything is returned; a flagged output triggers one silent regeneration
+attempt before refusing outright. Each admin is also capped at 40 generations/hour
+(in-memory, resets on restart) to guard against runaway API cost. Subject and chapter
+suggestions are cached for 10 minutes so typing the same name twice does not cost extra.
+

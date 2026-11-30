@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AdminShell } from "@/components/layout/AdminShell";
 import { PaginatedList } from "@/components/ui/PaginatedList";
 import { Button } from "@/components/ui/Button";
+import { AiCopilotCard, AiUseButton, useDebouncedValue } from "@/components/admin/AiCopilot";
+import { AiGenerateError, storeAiOutline, suggestSubjectPack, type SubjectPack } from "@/lib/ai-generate";
 
 interface CourseSummary {
   id: string;
@@ -44,6 +45,11 @@ export default function TeacherDashboardPage() {
   const [newQuizTitle, setNewQuizTitle] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [subjectPack, setSubjectPack] = useState<SubjectPack | null>(null);
+  const [packLoading, setPackLoading] = useState(false);
+  const [packError, setPackError] = useState<string | null>(null);
+  const [creatingWithAi, setCreatingWithAi] = useState(false);
+  const debouncedTitle = useDebouncedValue(newTitle.trim(), 700);
 
   useEffect(() => {
     let cancelled = false;
@@ -80,6 +86,33 @@ export default function TeacherDashboardPage() {
     };
   }, []);
 
+  useEffect(() => {
+    if (debouncedTitle.length < 3) {
+      setSubjectPack(null);
+      setPackError(null);
+      setPackLoading(false);
+      return;
+    }
+    let cancelled = false;
+    setPackLoading(true);
+    setPackError(null);
+    suggestSubjectPack(debouncedTitle)
+      .then((pack) => {
+        if (!cancelled) setSubjectPack(pack);
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setSubjectPack(null);
+        setPackError(err instanceof AiGenerateError ? err.message : "Couldn't suggest the rest. Try again.");
+      })
+      .finally(() => {
+        if (!cancelled) setPackLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [debouncedTitle]);
+
   const stats = useMemo(() => {
     const published = courses.filter((c) => c.published).length;
     const lessons = courses.reduce((s, c) => s + c.lessonCount, 0);
@@ -87,10 +120,10 @@ export default function TeacherDashboardPage() {
     return { published, lessons, questions, total: courses.length };
   }, [courses]);
 
-  const handleCreate = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const createSubject = async (withAi: boolean) => {
     if (!newTitle.trim()) return;
-    setCreating(true);
+    if (withAi) setCreatingWithAi(true);
+    else setCreating(true);
     setError("");
 
     try {
@@ -98,14 +131,24 @@ export default function TeacherDashboardPage() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
-        body: JSON.stringify({ title: newTitle }),
+        body: JSON.stringify({
+          title: newTitle.trim(),
+          description: withAi ? subjectPack?.description : undefined,
+          emoji: withAi ? subjectPack?.emoji : undefined,
+          color: withAi ? subjectPack?.color : undefined,
+          accent: withAi ? subjectPack?.accent : undefined,
+        }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Failed to create course");
+      if (withAi && subjectPack && data.course?.id) {
+        storeAiOutline(data.course.id, subjectPack);
+      }
       router.push(`/admin/courses/${data.course.id}`);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to create course");
       setCreating(false);
+      setCreatingWithAi(false);
     }
   };
 
@@ -181,11 +224,11 @@ export default function TeacherDashboardPage() {
               Hi {firstName}! 👋
             </h1>
             <p className="mt-2 max-w-xl text-base font-semibold text-[var(--kid-muted)]">
-              Create a subject with chapters, lessons, and quizzes — we guide you step by step.
+              Tell AI the subject name. It sets up chapters, lessons, and quizzes for you to review.
             </p>
             <div className="mt-6 flex flex-wrap gap-3">
               <Button href="#create-course" variant="primary" size="sm">
-                Create a new subject →
+                ✨ Start with AI →
               </Button>
             </div>
           </section>
@@ -209,27 +252,64 @@ export default function TeacherDashboardPage() {
             </div>
           </div>
 
-          <section id="create-course" className="kid-card mb-8 p-6 sm:p-8">
-            <h2 className="game-font text-2xl font-bold text-[var(--kid-text)]">Start here</h2>
-            <p className="mt-1 text-sm font-semibold text-[var(--kid-muted)]">
-              Type a subject name (like Maths). We&apos;ll walk you through chapters, lessons, and quizzes.
-            </p>
-            <form onSubmit={handleCreate} className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-end">
-              <label className="block flex-1">
-                <span className="mb-1.5 block text-sm font-bold text-[var(--kid-text)]">Subject name</span>
-                <input
-                  type="text"
-                  value={newTitle}
-                  onChange={(e) => setNewTitle(e.target.value)}
-                  required
-                  placeholder="e.g. Maths"
-                  className="theme-input"
-                />
-              </label>
-              <Button type="submit" disabled={creating} variant="primary" size="sm" className="shrink-0">
-                {creating ? "Creating..." : "Create subject"}
-              </Button>
-            </form>
+          <section id="create-course" className="mb-8">
+            <AiCopilotCard
+              lead
+              title="✨ Start with AI"
+              hint="Type a subject — or tap one below. AI fills the description, icon, chapters, and lesson names."
+              loading={packLoading}
+              error={packError}
+            >
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void createSubject(Boolean(subjectPack));
+                }}
+                className="flex flex-col gap-3 sm:flex-row sm:items-end"
+              >
+                <label className="block flex-1">
+                  <span className="mb-1.5 block text-sm font-bold text-[var(--kid-text)]">Subject name</span>
+                  <input
+                    type="text"
+                    value={newTitle}
+                    onChange={(e) => setNewTitle(e.target.value)}
+                    required
+                    placeholder="e.g. Maths"
+                    className="theme-input"
+                  />
+                </label>
+                <Button
+                  type="submit"
+                  disabled={creating || creatingWithAi || !newTitle.trim()}
+                  variant="primary"
+                  size="sm"
+                  className="shrink-0"
+                >
+                  {creating || creatingWithAi
+                    ? "Creating…"
+                    : subjectPack
+                      ? "✨ Create with AI"
+                      : "Create subject"}
+                </Button>
+              </form>
+              <div className="flex flex-wrap gap-2">
+                {["Maths", "History", "Science", "English", "Geography"].map((name) => (
+                  <AiUseButton key={name} label={name} onClick={() => setNewTitle(name)} />
+                ))}
+              </div>
+              {subjectPack && (
+                <div className="rounded-xl border border-[#ddd6fe] bg-white/80 p-3">
+                  <p className="text-sm font-bold text-[var(--kid-text)]">
+                    {subjectPack.emoji} {subjectPack.description || newTitle}
+                  </p>
+                  {subjectPack.chapters.length > 0 && (
+                    <p className="mt-1 text-xs font-semibold text-[var(--kid-muted)]">
+                      Chapters: {subjectPack.chapters.map((ch) => `${ch.emoji} ${ch.title}`).join(" · ")}
+                    </p>
+                  )}
+                </div>
+              )}
+            </AiCopilotCard>
             <details className="mt-6">
               <summary className="cursor-pointer text-sm font-bold text-[var(--kid-purple)]">
                 Or create a quick quiz only (advanced)

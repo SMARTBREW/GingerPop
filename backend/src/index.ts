@@ -12,6 +12,7 @@ import superAdminsRouter from "@/routes/super-admins";
 import quizzesRouter from "@/routes/quizzes";
 import inviteRouter from "@/routes/invite";
 import publicSubjectsRouter from "@/routes/public-subjects";
+import aiRouter from "@/routes/ai";
 
 const app = express();
 const PORT = Number(process.env.PORT ?? 4000);
@@ -52,6 +53,7 @@ app.use("/api/super/admins", superAdminsRouter);
 app.use("/api/quizzes", quizzesRouter);
 app.use("/api/invite", inviteRouter);
 app.use("/api/public", publicSubjectsRouter);
+app.use("/api/ai", aiRouter);
 
 app.listen(PORT, () => {
   console.log(`Ginger Pop API listening on http://localhost:${PORT}`);
